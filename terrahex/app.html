@@ -1,0 +1,246 @@
+<title>TERRA-HEX חולתה</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#E7DAB8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Frank+Ruhl+Libre:wght@400;700;900&family=Karantina:wght@400;700&family=Suez+One&display=swap">
+<style>
+/* Layout: full-bleed map board; HUD hugs the edges — status strip on top, thumb dock at the bottom. */
+:root {
+  --paper: #E7DAB8; --paper2: #F1E7CC; --shade: #D6C59B; --card: #EFE3C4;
+  --ink: #2B2219; --ink-soft: rgba(43,34,25,.62); --line: rgba(43,34,25,.22);
+  --olive: #5E6B33; --mustard: #C9962E; --brick: #A3462A; --teal: #2F6F73; --red: #9B2318; --blue: #2B4C8C; --plum: #7A4E8A;
+  --wax: #9B2318; --wax-dark: #6A140E;
+  --f-display: "Suez One", "Frank Ruhl Libre", Georgia, serif;
+  --f-body: "Frank Ruhl Libre", Georgia, "Times New Roman", serif;
+  --f-stamp: "Karantina", "Suez One", Impact, sans-serif;
+  --f-hand: "Amatic SC", "Frank Ruhl Libre", cursive;
+  --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px);
+  color-scheme: light;
+}
+body.night {
+  --paper: #1E2528; --paper2: #2A3236; --shade: #141A1C; --card: #263034;
+  --ink: #E3D4AC; --ink-soft: rgba(227,212,172,.66); --line: rgba(227,212,172,.2);
+  --olive: #9DAE5E; --mustard: #E0B04A; --brick: #D2694A; --teal: #5FB0B3; --red: #E0523E; --blue: #7FA5E8; --plum: #B98ACB;
+  --wax: #A32A1E; --wax-dark: #5C120B;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--f-body); overflow: hidden; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: none; }
+#app { position: fixed; inset: 0; direction: rtl; }
+#map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
+
+/* ---------- top strip ---------- */
+#top { position: absolute; top: calc(var(--sat) + 8px); left: max(10px, var(--sal)); right: max(10px, var(--sar)); display: flex; gap: 8px; align-items: stretch; pointer-events: none; }
+#top > * { pointer-events: auto; }
+.chip { background: var(--card); border: 2px solid var(--ink); border-radius: 6px; box-shadow: 2px 3px 0 rgba(0,0,0,.25); }
+#heat { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 10px; }
+#heat .lbl { font-family: var(--f-stamp); font-size: 20px; line-height: 1; letter-spacing: .02em; }
+#tube { position: relative; flex: 1; height: 14px; border: 2px solid var(--ink); border-radius: 9px; background: var(--paper2); overflow: hidden; }
+#tubeFill { position: absolute; inset: 0 0 0 auto; width: 0%; background: linear-gradient(to left, var(--mustard), var(--brick) 55%, var(--red)); transition: width .4s; }
+#tube::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(to left, transparent 0 calc(10% - 1px), var(--line) calc(10% - 1px) 10%); }
+#bulb { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--ink); background: var(--mustard); flex: none; transition: background .4s; }
+#heatVal { font-family: var(--f-display); font-size: 15px; min-width: 2.6em; text-align: center; font-variant-numeric: tabular-nums; }
+#dayChip { display: grid; place-items: center; padding: 2px 10px; text-align: center; line-height: 1.05; }
+#dayChip b { font-family: var(--f-display); font-weight: 400; font-size: 18px; }
+#dayChip small { font-size: 11px; color: var(--ink-soft); }
+.iconBtn { width: 46px; display: grid; place-items: center; padding: 0; }
+.iconBtn svg { width: 26px; height: 26px; }
+
+#wanted { position: absolute; top: calc(var(--sat) + 64px); right: max(14px, var(--sar)); font-family: var(--f-stamp); font-size: 34px; color: var(--red); border: 4px double var(--red); padding: 0 12px; transform: rotate(-8deg); opacity: 0; transition: opacity .5s, transform .5s; pointer-events: none; mix-blend-mode: multiply; }
+body.night #wanted { mix-blend-mode: normal; }
+#wanted.on { opacity: .85; transform: rotate(-8deg) scale(1); }
+
+#cellChip { position: absolute; top: calc(var(--sat) + 66px); left: 50%; transform: translateX(-50%); padding: 4px 12px; font-size: 14px; white-space: nowrap; max-width: 76vw; overflow: hidden; text-overflow: ellipsis; transition: opacity .3s; pointer-events: none; }
+#cellChip b { font-family: var(--f-display); font-weight: 400; }
+
+/* ---------- edge pointer to extraction ---------- */
+#edge { position: absolute; display: flex; align-items: center; gap: 4px; padding: 3px 8px 3px 6px; background: var(--teal); color: var(--paper2); border: 2px solid var(--ink); border-radius: 4px; font-family: var(--f-display); font-size: 14px; white-space: nowrap; pointer-events: none; transform: translate(-50%,-50%); box-shadow: 2px 2px 0 rgba(0,0,0,.25); }
+#edge svg { width: 22px; height: 22px; flex: none; }
+#edge[hidden] { display: none !important; }
+
+/* ---------- dock ---------- */
+#dock { position: absolute; bottom: calc(var(--sab) + 12px); left: max(12px, var(--sal)); right: max(12px, var(--sar)); display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 10px; pointer-events: none; }
+#dock > * { pointer-events: auto; }
+.dockBtn { justify-self: center; display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; }
+.dockBtn .face { width: 62px; height: 62px; display: grid; place-items: center; background: var(--card); border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: 2px 4px 0 rgba(0,0,0,.28); position: relative; }
+.dockBtn .face svg { width: 36px; height: 36px; }
+.dockBtn .cap { font-family: var(--f-stamp); font-size: 18px; line-height: 1; text-shadow: 0 0 4px var(--paper), 0 0 2px var(--paper); }
+.badge { position: absolute; top: -9px; left: -9px; min-width: 26px; height: 26px; padding: 0 5px; border-radius: 13px; background: var(--ink); color: var(--paper2); font-family: var(--f-display); font-size: 13px; display: grid; place-items: center; border: 2px solid var(--paper2); font-variant-numeric: tabular-nums; }
+.badge.full { background: var(--red); }
+
+#seal { justify-self: center; position: relative; width: 112px; height: 112px; border: 0; background: none; padding: 0; display: grid; place-items: center; }
+#seal .wax { position: absolute; inset: 0; }
+#seal .inner { position: relative; display: grid; justify-items: center; gap: 0; color: #F6E3C6; text-align: center; padding-top: 4px; }
+#seal .inner svg { width: 38px; height: 38px; }
+#seal .inner span { font-family: var(--f-stamp); font-size: 21px; line-height: .95; max-width: 88px; }
+#seal:active .wax { transform: scale(.95); }
+#seal.dim { filter: saturate(.25) brightness(.9); }
+#seal.pulse .wax { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: scale(1.06); } }
+
+/* ---------- toasts & warnings ---------- */
+#toasts { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--sab) + 150px); display: grid; gap: 6px; justify-items: center; width: min(92vw, 420px); pointer-events: none; }
+.toast { background: var(--card); border: 2px solid var(--ink); border-radius: 4px; padding: 7px 12px; font-size: 15px; box-shadow: 2px 3px 0 rgba(0,0,0,.25); animation: tin .25s ease-out; text-align: center; }
+.toast.bad { border-color: var(--red); color: var(--red); font-weight: 700; }
+.toast.good { border-color: var(--teal); }
+.toast.warn { background: var(--mustard); color: #2B2219; border-color: #2B2219; font-weight: 700; }
+@keyframes tin { from { transform: translateY(10px); opacity: 0; } }
+
+#floaters { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.floater { position: absolute; font-family: var(--f-display); font-size: 17px; color: var(--ink); text-shadow: 0 0 3px var(--paper), 0 0 6px var(--paper); transform: translate(-50%, -50%); animation: up 1.5s ease-out forwards; white-space: nowrap; }
+.floater.rare { color: var(--mustard); font-size: 20px; }
+@keyframes up { to { transform: translate(-50%, -260%); opacity: 0; } }
+
+/* ---------- extraction watch ---------- */
+#watch { position: absolute; top: calc(var(--sat) + 62px); left: 50%; transform: translateX(-50%); width: 132px; height: 150px; pointer-events: none; }
+#watch svg { width: 100%; height: 100%; overflow: visible; }
+#watch .num { font-family: var(--f-display); font-size: 30px; fill: var(--ink); }
+#watch .sub { font-family: var(--f-stamp); font-size: 17px; fill: var(--ink-soft); }
+#watch.out .num { fill: var(--red); }
+
+/* ---------- full-screen stamp ---------- */
+#stamp { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+#stamp .s { font-family: var(--f-stamp); font-size: clamp(56px, 18vw, 110px); line-height: .9; padding: 6px 22px 2px; border: 7px double currentColor; border-radius: 8px; transform: rotate(-9deg); text-align: center; animation: stampIn .45s cubic-bezier(.2,1.6,.4,1) both; background: rgba(241,231,204,.25); }
+#stamp .s small { display: block; font-size: .32em; font-family: var(--f-display); letter-spacing: 0; padding-bottom: 6px; }
+#stamp .s.good { color: var(--teal); } #stamp .s.bad { color: var(--red); }
+@keyframes stampIn { from { transform: rotate(-9deg) scale(2.4); opacity: 0; } }
+
+/* ---------- sheets & drawer ---------- */
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 78vh; overflow: auto; background: var(--card); border-top: 3px solid var(--ink); box-shadow: 0 -6px 0 rgba(0,0,0,.12); padding: 14px max(16px, var(--sar)) calc(var(--sab) + 18px) max(16px, var(--sal)); transform: translateY(105%); transition: transform .28s ease; z-index: 5; }
+.sheet.open { transform: none; }
+.sheet h2 { font-family: var(--f-display); font-weight: 400; font-size: 24px; margin: 0; }
+.sheet .hdr { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.closeX { width: 40px; height: 40px; border: 2px solid var(--ink); background: var(--paper2); border-radius: 50%; font-size: 20px; line-height: 1; }
+.muted { color: var(--ink-soft); font-size: 14px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+.slot { aspect-ratio: 1; border: 2px dashed var(--line); border-radius: 8px; display: grid; place-items: center; position: relative; background: var(--paper2); padding: 0; }
+.slot.filled { border: 2px solid var(--ink); }
+.slot.rare { border-color: var(--mustard); box-shadow: inset 0 0 0 2px var(--mustard); }
+.slot canvas { width: 70%; height: 70%; }
+.slot .nm { position: absolute; bottom: 2px; left: 2px; right: 2px; font-size: 11px; text-align: center; line-height: 1.1; }
+.slot .heat { position: absolute; top: 3px; right: 4px; font-size: 11px; color: var(--red); font-family: var(--f-display); }
+.row { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.row:last-child { border-bottom: 0; }
+.row .t { min-width: 0; }
+.row .t b { font-family: var(--f-display); font-weight: 400; font-size: 18px; display: block; }
+.btn { border: 2px solid var(--ink); background: var(--paper2); border-radius: 6px; padding: 8px 14px; font-family: var(--f-display); font-size: 16px; box-shadow: 2px 2px 0 rgba(0,0,0,.25); white-space: nowrap; }
+.btn.primary { background: var(--teal); color: #F4EBD3; }
+.btn.danger { background: var(--red); color: #F4EBD3; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn:active:not(:disabled) { transform: translate(1px, 1px); box-shadow: 1px 1px 0 rgba(0,0,0,.25); }
+.stats { display: flex; gap: 14px; flex-wrap: wrap; margin: 6px 0 12px; }
+.stat b { font-family: var(--f-display); font-weight: 400; font-size: 22px; font-variant-numeric: tabular-nums; }
+.stat span { display: block; font-size: 12px; color: var(--ink-soft); }
+
+#base { position: absolute; inset: 0; z-index: 8; background: var(--paper); display: none; flex-direction: column; }
+#base.open { display: flex; }
+#base .lid { padding: calc(var(--sat) + 10px) max(16px, var(--sar)) 8px max(16px, var(--sal)); display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 3px solid var(--ink); background: var(--card); }
+#base .lid h1 { font-family: var(--f-display); font-weight: 400; margin: 0; font-size: 24px; }
+#tabs { display: flex; gap: 0; overflow-x: auto; border-bottom: 2px solid var(--ink); background: var(--card); padding: 0 max(10px, var(--sar)) 0 max(10px, var(--sal)); }
+#tabs button { border: 0; background: none; padding: 10px 12px 8px; font-family: var(--f-stamp); font-size: 21px; border-bottom: 4px solid transparent; white-space: nowrap; }
+#tabs button.on { border-bottom-color: var(--red); }
+#pane { flex: 1; overflow: auto; padding: 16px max(16px, var(--sar)) calc(var(--sab) + 24px) max(16px, var(--sal)); }
+#pane h3 { font-family: var(--f-display); font-weight: 400; font-size: 20px; margin: 18px 0 6px; }
+#pane h3:first-child { margin-top: 0; }
+.vault { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.crate { border: 2px solid var(--ink); background: var(--card); border-radius: 6px; padding: 10px; display: flex; gap: 10px; align-items: center; }
+.crate canvas { width: 46px; height: 46px; flex: none; }
+.crate b { font-family: var(--f-display); font-weight: 400; font-size: 28px; display: block; line-height: 1; font-variant-numeric: tabular-nums; }
+.candle { width: 100%; height: 8px; border: 1.5px solid var(--ink); border-radius: 4px; overflow: hidden; background: var(--paper2); margin-top: 4px; }
+.candle i { display: block; height: 100%; background: var(--olive); }
+.candle i.low { background: var(--mustard); } .candle i.out { background: var(--red); }
+
+/* newspaper */
+.paper { background: var(--paper2); border: 2px solid var(--ink); padding: 14px; max-width: 640px; margin: 0 auto; box-shadow: 3px 4px 0 rgba(0,0,0,.2); }
+.mast { text-align: center; border-bottom: 3px double var(--ink); padding-bottom: 6px; }
+.mast .name { font-family: var(--f-display); font-size: clamp(30px, 9vw, 46px); line-height: 1; }
+.mast .meta { display: flex; justify-content: space-between; font-size: 12px; border-top: 1px solid var(--ink); margin-top: 6px; padding-top: 3px; }
+.headline { font-family: var(--f-body); font-weight: 900; font-size: clamp(22px, 6vw, 30px); line-height: 1.1; margin: 10px 0 6px; text-wrap: balance; }
+.cols { columns: 2 200px; column-gap: 18px; column-rule: 1px solid var(--line); font-size: 14px; line-height: 1.45; }
+.cols p { margin: 0 0 8px; break-inside: avoid; }
+table.board { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin: 6px 0 12px; }
+table.board td, table.board th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: right; }
+table.board th { font-family: var(--f-stamp); font-size: 17px; font-weight: 400; }
+table.board tr.me td { font-weight: 700; background: rgba(201,150,46,.18); }
+.dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--ink); vertical-align: -1px; margin-inline-end: 6px; }
+
+/* ---------- intro: the box lid ---------- */
+#intro { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: var(--paper); overflow: auto; padding: calc(var(--sat) + 16px) max(16px, var(--sar)) calc(var(--sab) + 16px) max(16px, var(--sal)); }
+#intro[hidden] { display: none !important; }
+.box { width: min(100%, 460px); border: 3px solid #2B2219; background: #2F6F73; color: #F1E7CC; box-shadow: 6px 8px 0 rgba(0,0,0,.3); position: relative; overflow: hidden; }
+.box .band { background: #C9962E; color: #2B2219; font-family: var(--f-stamp); font-size: 19px; text-align: center; padding: 2px 8px; border-bottom: 3px solid #2B2219; letter-spacing: .04em; }
+.box .art { height: 170px; position: relative; border-bottom: 3px solid #2B2219; background: #E7DAB8; }
+.box .art canvas { width: 100%; height: 100%; display: block; }
+.box .title { padding: 14px 16px 4px; text-align: center; }
+.box .title .en { font-family: var(--f-display); font-size: clamp(44px, 14vw, 64px); line-height: .9; letter-spacing: .02em; color: #F1E7CC; text-shadow: 3px 3px 0 #9B2318, 5px 5px 0 #2B2219; direction: ltr; }
+.box .title .he { font-family: var(--f-stamp); font-size: 26px; margin-top: 8px; }
+.box .ed { display: flex; justify-content: space-between; padding: 4px 16px 14px; font-size: 13px; opacity: .9; }
+.box .actions { padding: 0 16px 18px; display: grid; gap: 10px; }
+.box .actions .btn { background: #F1E7CC; color: #2B2219; border-color: #2B2219; font-size: 19px; padding: 12px; }
+.box .actions .btn.primary { background: #9B2318; color: #F1E7CC; }
+.rules { background: #F1E7CC; color: #2B2219; padding: 14px 16px; display: grid; gap: 10px; font-size: 15px; line-height: 1.4; }
+.rules .r { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; }
+.rules .n { width: 30px; height: 30px; border-radius: 50%; background: #2B2219; color: #F1E7CC; display: grid; place-items: center; font-family: var(--f-display); }
+.rules b { font-family: var(--f-display); font-weight: 400; }
+.secret { position: absolute; top: 46px; left: -36px; transform: rotate(-30deg); background: #9B2318; color: #F1E7CC; font-family: var(--f-stamp); font-size: 18px; padding: 2px 44px; border: 2px solid #2B2219; }
+
+.toggle { display: flex; gap: 6px; flex-wrap: wrap; }
+.toggle .btn.on { background: var(--ink); color: var(--paper2); }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+@media (min-width: 720px) { .sheet { left: 50%; right: auto; width: 560px; transform: translate(-50%, 105%); border: 3px solid var(--ink); border-bottom: 0; border-radius: 12px 12px 0 0; } .sheet.open { transform: translate(-50%, 0); } }
+</style>
+
+<div id="app">
+  <canvas id="map" aria-label="מפת הלוח של חולתה"></canvas>
+  <div id="floaters"></div>
+
+  <div id="top">
+    <div id="heat" class="chip" title="רמת חשיפה">
+      <span class="lbl">חום</span>
+      <div id="tube"><div id="tubeFill"></div></div>
+      <div id="bulb"></div>
+      <span id="heatVal">0%</span>
+    </div>
+    <div id="dayChip" class="chip"><b id="dayNum">יום 1</b><small id="dayOf">מתוך 14</small></div>
+    <button id="compass" class="chip iconBtn" aria-label="כיוון המפה"><svg viewBox="0 0 32 32" id="compassSvg"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 4 L20 16 L16 14 L12 16 Z" fill="#9B2318" stroke="currentColor" stroke-width="1"/><path d="M16 28 L20 16 L16 18 L12 16 Z" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="16" y="11.5" font-size="6" text-anchor="middle" fill="#F1E7CC" font-family="Suez One">N</text></svg></button>
+    <button id="menuBtn" class="chip iconBtn" aria-label="הקופסה: כספת, מאחזים, עיתון"><svg viewBox="0 0 32 32"><path d="M4 11 L16 5 L28 11 L28 24 L16 29 L4 24 Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M4 11 L16 17 L28 11 M16 17 L16 29" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+  </div>
+  <div id="wanted">מבוקש</div>
+  <div id="cellChip" class="chip" hidden></div>
+  <div id="edge" hidden><svg viewBox="0 0 24 24"><path d="M3 10h9V7l7 5-7 5v-3H3z" fill="currentColor"/></svg><span id="edgeTxt"></span></div>
+  <div id="watch" hidden></div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="stamp"></div>
+
+  <div id="dock">
+    <button class="dockBtn" id="bagBtn" aria-label="תרמיל"><span class="face"><canvas id="bagIcon" width="72" height="72" style="width:40px;height:40px"></canvas><span class="badge" id="bagCount">0/12</span></span><span class="cap">תרמיל</span></button>
+    <button id="seal" aria-label="פעולה"><svg class="wax" viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="wg" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#C2392B"/><stop offset=".6" stop-color="var(--wax)"/><stop offset="1" stop-color="var(--wax-dark)"/></radialGradient></defs><path d="M60 3 C72 6 76 2 85 9 C95 13 101 16 106 27 C113 35 117 43 116 56 C119 68 114 76 110 86 C105 98 97 104 86 110 C76 116 67 117 55 117 C44 118 35 113 26 107 C16 100 9 92 6 80 C2 69 3 58 5 47 C8 34 15 25 24 17 C34 9 46 2 60 3 Z" fill="url(#wg)" stroke="#2B2219" stroke-width="2.5"/><circle cx="60" cy="60" r="41" fill="none" stroke="rgba(255,220,190,.35)" stroke-width="2.5"/><circle cx="60" cy="60" r="35" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1.5" stroke-dasharray="3 3"/></svg><span class="inner"><span id="sealIcon"></span><span id="sealTxt">נווט</span></span></button>
+    <button class="dockBtn" id="toolsBtn" aria-label="כלים"><span class="face"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="20" cy="20" r="8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/><path d="M20 20 L31 11" stroke="#9B2318" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="20" r="2.5" fill="currentColor"/></svg><span class="badge" id="runBadge" hidden>ריצה</span></span><span class="cap">כלים</span></button>
+  </div>
+
+  <section id="bagSheet" class="sheet" aria-label="תרמיל"></section>
+  <section id="toolsSheet" class="sheet" aria-label="כלים"></section>
+  <section id="infoSheet" class="sheet" aria-label="משושה"></section>
+
+  <section id="base" aria-label="הקופסה">
+    <div class="lid"><h1>הקופסה</h1><button class="closeX" id="baseClose" aria-label="סגור">✕</button></div>
+    <nav id="tabs"><button data-tab="vault" class="on">כספת</button><button data-tab="posts">מאחזים</button><button data-tab="news">העיתון</button><button data-tab="privacy">פרטיות</button><button data-tab="settings">הגדרות</button></nav>
+    <div id="pane"></div>
+  </section>
+
+  <div id="intro" hidden></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js"></script>
+<script src="data/hulata.js"></script>
+<script src="js/util.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
