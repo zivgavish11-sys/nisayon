@@ -119,8 +119,10 @@ window.TH = window.TH || {};
     return RIVAL_NAMES.map((rv, i) => {
       const r = U.rng(U.hash(s.seasonSeed + rv.name));
       const pace = 14 + r() * 26, burst = r() * 20;
-      const score = Math.round(days * pace + Math.sqrt(days) * burst + (i === 0 ? 6 : 0));
-      return { name: rv.name, color: rv.color, score, outposts: Object.values(s.rivalPosts || {}).filter((p) => p.who === i).length };
+      const posts = Object.values(s.rivalPosts || {}).filter((p) => p.who === i);
+      const tiers = posts.reduce((a, p) => a + p.tier, 0);
+      const score = Math.round(days * pace * (0.55 + 0.15 * Math.min(3, tiers)) + Math.sqrt(days) * burst + (i === 0 ? 6 : 0));
+      return { name: rv.name, color: rv.color, score, outposts: posts.length };
     });
   };
   G.score = function (state) {
@@ -504,6 +506,44 @@ window.TH = window.TH || {};
     return best;
   };
 
+  // ---------------- sabotage of rival outposts ----------------
+  G.rivalHere = function () { const h = G.cellHere(); return G.S.rivalPosts[h] ? { h, post: G.S.rivalPosts[h] } : null; };
+  G.startRaid = function () {
+    const rh = G.rivalHere();
+    if (!rh || G.R.raid || G.R.extract) return false;
+    G.R.raid = { h: rh.h, t: 0, dur: 30, lastSec: 30, out: 0 };
+    // the owner hears about it and comes for you
+    const who = G.RIVAL_NAMES[rh.post.who];
+    if (!G.R.rival) {
+      const P = G.S.player, a = Math.random() * Math.PI * 2;
+      G.R.rival = { x: P.x + Math.cos(a) * 240, y: P.y + Math.sin(a) * 240, goal: [P.x, P.y], ping: null, pingT: 0, name: who.name, color: who.color, cool: 0 };
+    }
+    emit('raidStart', { name: who.name });
+    return true;
+  };
+  function stepRaid(dt) {
+    const X = G.R.raid;
+    if (!X) return;
+    if (G.cellHere() !== X.h) { X.out += dt; if (X.out > 4) { G.R.raid = null; emit('raidFail', { reason: 'יצאת מהמשושה' }); return; } }
+    else { X.out = 0; X.t += dt; }
+    const sec = Math.ceil(X.dur - X.t);
+    if (sec !== X.lastSec) { X.lastSec = sec; emit('extractTick', { left: sec }); }
+    if (X.t >= X.dur) {
+      const post = G.S.rivalPosts[X.h];
+      G.R.raid = null;
+      if (!post) return;
+      delete G.S.rivalPosts[X.h];
+      const rep = 8 + post.tier * 6;
+      G.S.banked += rep;
+      G.S.vault.wood = (G.S.vault.wood || 0) + 2 * post.tier;
+      G.S.stats.raids = (G.S.stats.raids || 0) + 1;
+      const name = G.RIVAL_NAMES[post.who].name;
+      log('המאחז של ' + name + ' ' + G.placeName(W.cells.get(X.h).x, W.cells.get(X.h).y) + ' פורק בחבלה (+' + rep + ').', 'good');
+      emit('raidDone', { name, rep, wood: 2 * post.tier });
+      G.save();
+    }
+  }
+
   // ---------------- privacy ----------------
   G.togglePrivate = function (h) {
     const S = G.S;
@@ -637,6 +677,7 @@ window.TH = window.TH || {};
     p.alert = 0; p.state = 'patrol'; newPatrolRoute(p);
     R.immune = 20; // grace period
     if (R.extract) G.cancelExtract('נתפסת בזמן ההפקדה');
+    if (R.raid) { R.raid = null; emit('raidFail', { reason: 'נתפסת באמצע' }); }
     // confiscate: all rare/relic + half of commons
     const lost = [];
     const keep = [];
@@ -685,7 +726,7 @@ window.TH = window.TH || {};
     const R = G.R, P = G.S.player, heat = G.heat();
     if (heat >= 50) R.highHeatT += dt; else R.highHeatT = 0;
     if (heat < 25) R.lowHeatT += dt; else R.lowHeatT = 0;
-    if (!R.rival && R.highHeatT > 35 && !G.isPrivate(G.cellHere())) {
+    if (!R.rival && R.highHeatT > 35 && !R.raid && !G.isPrivate(G.cellHere())) {
       const a = Math.random() * Math.PI * 2;
       const who = RIVAL_NAMES[Math.floor(Math.random() * RIVAL_NAMES.length)];
       R.rival = { x: P.x + Math.cos(a) * 320, y: P.y + Math.sin(a) * 320, goal: [P.x, P.y], ping: null, pingT: 0, name: who.name, color: who.color, cool: 0 };
@@ -705,7 +746,7 @@ window.TH = window.TH || {};
     const dp = U.dist2(rv.x, rv.y, P.x, P.y);
     if (dp < 80) maybeWarn('rival', 20, { d: dp });
     if (dp < 12 && rv.cool <= 0 && !G.isPrivate(G.cellHere())) ambush(rv);
-    if (R.lowHeatT > 30 || dp > 700) { R.rival = null; emit('rivalGone', {}); }
+    if (!R.raid && (R.lowHeatT > 30 || dp > 700)) { R.rival = null; emit('rivalGone', {}); }
   }
   function ambush(rv) {
     const S = G.S;
@@ -748,6 +789,7 @@ window.TH = window.TH || {};
     if (moved > 0 || R.t < 0.2) reveal(false);
     collect(dt);
     stepExtract(dt);
+    stepRaid(dt);
     stepPatrols(dt);
     stepStorm(dt);
     stepRival(dt);

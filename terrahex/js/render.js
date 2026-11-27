@@ -428,6 +428,12 @@ window.TH = window.TH || {};
       ICON.market(ctx, tr * 0.85, P.market);
       ctx.restore();
     }
+    if (R.raid) { // fuse burning around the rival hex
+      const c = W.cells.get(R.raid.h), f = R.raid.t / R.raid.dur;
+      ctx.strokeStyle = P.red; ctx.lineWidth = 4 * px; ctx.setLineDash([6 * px, 4 * px]); ctx.lineDashOffset = -t * 20 * px;
+      ctx.beginPath(); ctx.arc(c.x, c.y, 26, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]); ctx.lineDashOffset = 0;
+    }
     const X = R.extract;
     if (X) { // progress ring in the world
       const f = X.t / X.dur;

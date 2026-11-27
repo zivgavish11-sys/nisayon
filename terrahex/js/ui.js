@@ -15,6 +15,7 @@ window.TH = window.TH || {};
     build: '<svg viewBox="0 0 40 40"><path d="M7 33 V18 L20 7 L33 18 V33Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M16 33 V24 H24 V33" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>',
     fuel: '<svg viewBox="0 0 40 40"><rect x="15" y="17" width="10" height="17" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 6 C24 11 24 14 20 15 C16 14 16 11 20 6Z" fill="currentColor"/></svg>',
     cancel: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M14 14 L26 26 M26 14 L14 26" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    raid: '<svg viewBox="0 0 40 40"><path d="M10 30 L24 16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M24 16 C27 12 30 13 31 9" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2 2"/><path d="M31 9 L34 5 M31 9 L35 10 M31 9 L29 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="6" y="28" width="9" height="6" fill="currentColor"/></svg>',
     full: '<svg viewBox="0 0 40 40"><path d="M9 14 h22 l-2 19 h-18z" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M14 14 c0-6 12-6 12 0" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15 23 h10" stroke="currentColor" stroke-width="2.4"/></svg>',
   };
 
@@ -126,6 +127,9 @@ window.TH = window.TH || {};
         case 'refuel': A.play('coin'); toast('הנר מולא ל־24 שעות נוספות.', 'good'); break;
         case 'collapse': toast('מאחז קרס בגלל הזנחה.', 'bad', 4500); break;
         case 'seasonEnd': showSeasonEnd(); break;
+        case 'raidStart': A.play('alert'); A.buzz('rival'); toast('החבלה התחילה. הישאר במשושה 30 שניות. ' + d.name + ' כבר בדרך.', 'warn', 4500); break;
+        case 'raidFail': A.play('caught'); stamp('נכשל', d.reason, 'bad'); break;
+        case 'raidDone': A.play('success'); A.buzz('success'); stamp('פורק', 'המאחז של ' + d.name + ' · +' + d.rep + ' מוניטין', 'good', 2400); break;
         case 'orderDone': setTimeout(() => { A.play('success'); stamp('הזמנה בוצעה', '+' + d.o.rep + ' מוניטין · ' + G.costText(d.o.gift), 'good', 2200); }, 2600); break;
         case 'toast': toast(d.text); break;
       }
@@ -152,7 +156,7 @@ window.TH = window.TH || {};
   function showChip(h) {
     const d = cellDesc(h);
     const el = $('cellChip');
-    if (G.R.extract) return; // the pocket watch owns that spot
+    if (G.R.extract || G.R.raid) return; // the pocket watch owns that spot
     el.innerHTML = '<b>' + esc(d.title) + '</b>' + (d.lines[0] ? ' · ' + esc(d.lines[0]) : '');
     el.hidden = false; el.style.opacity = '1';
     clearTimeout(chipT);
@@ -169,10 +173,12 @@ window.TH = window.TH || {};
   function sealContext() {
     const S = G.S, R = G.R;
     if (R.extract) return { icon: 'cancel', text: 'מפקיד ' + U.fmtClock(R.extract.dur - R.extract.t), act: 'cancel', pulse: false };
+    if (R.raid) return { icon: 'raid', text: 'חבלה ' + U.fmtClock(R.raid.dur - R.raid.t), act: 'none', pulse: false };
     const m = G.marketAtPlayer();
     if (m && S.bag.length) return { icon: 'extract', text: m.safe ? 'הפקד (30 ש׳)' : 'הפקד', act: 'extract', pulse: true };
     const rare = G.rareHere();
     if (rare) return { icon: rare.t === 'cache' ? 'dig' : 'rare', text: rare.t === 'cache' ? 'חפור' : 'אסוף נדיר', act: 'rare', pulse: true };
+    if (G.rivalHere()) return { icon: 'raid', text: 'חבל במאחז', act: 'raid', pulse: true };
     const own = S.outposts[G.cellHere()];
     if (own && own.fuel < 48 && (S.vault.food || 0) > 0) return { icon: 'fuel', text: 'תחזק', act: 'fuel', pulse: own.fuel < 12 };
     const opt = G.outpostOption();
@@ -202,6 +208,8 @@ window.TH = window.TH || {};
       else { cancelArm = performance.now(); toast('לחץ שוב כדי לבטל את ההפקדה.'); }
       return;
     }
+    if (c.act === 'none') return;
+    if (c.act === 'raid') return G.startRaid();
     if (c.act === 'extract') return G.startExtract();
     if (c.act === 'rare') return G.takeRare();
     if (c.act === 'fuel') return G.refuel(G.cellHere());
@@ -271,7 +279,7 @@ window.TH = window.TH || {};
   // pocket-watch extraction timer
   let watchBuilt = false;
   function updateWatch() {
-    const X = G.R.extract, el = $('watch');
+    const X = G.R.extract || G.R.raid, el = $('watch');
     if (!X) { if (!el.hidden) el.hidden = true; return; }
     if (!watchBuilt) {
       let ticks = '';
@@ -300,7 +308,7 @@ window.TH = window.TH || {};
     $('wArc').setAttribute('d', f <= 0 ? '' : `M60 74 L60 21 A53 53 0 ${large} 1 ${60 + Math.sin(a) * 53} ${74 - Math.cos(a) * 53} Z`);
     $('wNum').textContent = Math.ceil(X.dur - X.t);
     el.classList.toggle('out', X.out > 0);
-    $('wSub').textContent = X.out > 0 ? 'חזור לטווח! ' + Math.ceil(6 - X.out) : 'הפקדה';
+    $('wSub').textContent = X.out > 0 ? 'חזור לטווח! ' + Math.ceil((G.R.raid ? 4 : 6) - X.out) : G.R.raid ? 'חבלה' : 'הפקדה';
   }
 
   // ---------------- icon canvases ----------------
@@ -468,6 +476,7 @@ window.TH = window.TH || {};
         <div class="stat"><b>${(S.stats.dist / 1000).toFixed(2)}</b><span>ק״מ הליכה</span></div>
         <div class="stat"><b>${Object.keys(S.explored).length}</b><span>משושים ממופים</span></div>
         <div class="stat"><b>${S.stats.bestRun}</b><span>ההברחה הגדולה</span></div>
+        <div class="stat"><b>${S.stats.raids || 0}</b><span>חבלות</span></div>
       </div>
       <h3>מחירון בנייה</h3>
       ${[1, 2, 3].map((t) => `<div class="row"><div class="t"><b>${G.OUTPOSTS[t].name}</b><span class="muted">${G.OUTPOSTS[t].desc}</span></div><span class="cost">${G.costText(G.OUTPOSTS[t].cost)}</span></div>`).join('')}`;
@@ -511,7 +520,7 @@ window.TH = window.TH || {};
     box.querySelectorAll('[data-fuel]').forEach((b) => (b.onclick = () => { G.refuel(b.dataset.fuel); renderBase(); }));
     box.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { const c = W.cells.get(b.dataset.go); G.setTarget(c.x, c.y); closeBase(); Rn.freeUntil = 0; }));
     const rp = Object.values(S.rivalPosts);
-    pane.insertAdjacentHTML('beforeend', `<h3>מאחזי היריבים</h3><p class="muted">${rp.length} מאחזים של מבריחים אחרים מפוזרים בשולי הלוח. אי אפשר לבנות עליהם.</p>`);
+    pane.insertAdjacentHTML('beforeend', `<h3>מאחזי היריבים</h3><p class="muted">${rp.length} מאחזים של מבריחים אחרים מפוזרים בשולי הלוח. אי אפשר לבנות עליהם, אבל אפשר לחבל בהם: עמוד 30 שניות במשושה ולחץ על החותם. הבעלים יבוא לחפש אותך.</p>`);
   }
 
   const ADS = [
