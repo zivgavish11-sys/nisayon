@@ -21,9 +21,9 @@ window.TH = window.TH || {};
   };
   G.OUTPOSTS = [
     null,
-    { name: 'בקתת מבריחים', cost: { wood: 4, food: 2 }, prod: 1, pts: 5, desc: 'מייצרת משאב אחד לשעה אל הכספת.' },
-    { name: 'מגדל תצפית', cost: { wood: 6, iron: 3 }, prod: 2, pts: 9, desc: 'חושף סיורים ברדיוס 160 מ׳, גם בערפל.' },
-    { name: 'מחסן מבוצר', cost: { iron: 6, wood: 4, food: 4 }, prod: 3, pts: 15, desc: 'נקודת הפקדה פרטית — 30 שניות בלבד.' },
+    { name: 'בקתת מבריחים', cost: { wood: 4, food: 2 }, prod: 6, pts: 5, desc: 'מייצרת 6 יחידות ביום אל הכספת.' },
+    { name: 'מגדל תצפית', cost: { wood: 6, iron: 3 }, prod: 10, pts: 9, desc: 'מייצר 10 ביום וחושף סיורים ברדיוס 160 מ׳, גם בערפל.' },
+    { name: 'מחסן מבוצר', cost: { iron: 6, wood: 4, food: 4 }, prod: 16, pts: 15, desc: 'מייצר 16 ביום ומשמש נקודת הפקדה פרטית של 30 שניות בלבד.' },
   ];
   G.TOOLS = {
     radar: { name: 'מכ״ם סריקה', cost: { iron: 2 }, desc: 'חושף את כל הסיורים והיריב ל־45 שניות.' },
@@ -37,14 +37,14 @@ window.TH = window.TH || {};
   // ---------------- state ----------------
   function freshState(prev) {
     const seasonNo = prev ? (prev.seasonNo || 1) + 1 : 1;
-    const start = W.markets[0] || { x: 0, y: 0 };
+    const sp = W.nearestNode(W.start[0], W.start[1], 300) || { x: W.start[0], y: W.start[1] };
     return {
       v: 1,
       seasonNo,
       seasonStart: Date.now(),
       seasonSeed: (U.hash('hulata' + Date.now()) % 100000) + '',
       dayOffset: 0, // debug time travel (days)
-      player: { x: start.x + 25, y: start.y + 25, heading: 0 },
+      player: { x: sp.x, y: sp.y, heading: -Math.PI / 2 },
       bag: [],
       vault: { wood: 3, food: 3, iron: 1, rare: 0, relic: 0 },
       banked: 0, // total value extracted this season
@@ -150,7 +150,7 @@ window.TH = window.TH || {};
       const fuelHours = Math.min(hours, o.fuel);
       o.fuel = Math.max(0, o.fuel - hours);
       // production while fueled
-      o.acc = (o.acc || 0) + fuelHours * G.OUTPOSTS[o.tier].prod;
+      o.acc = (o.acc || 0) + (fuelHours / 24) * G.OUTPOSTS[o.tier].prod;
       while (o.acc >= 1) {
         o.acc -= 1;
         const rt = o.res || 'wood';
@@ -162,7 +162,7 @@ window.TH = window.TH || {};
       if (o.fuel <= 0) {
         o.dark = (o.dark || 0) + (hours - fuelHours);
         if (o.dark >= 24) {
-          log('המאחז ב' + (o.label || 'משושה') + ' קרס אחרי יממה בלי תחזוקה.', 'bad');
+          log('המאחז ' + (o.label || '') + ' קרס אחרי יממה בלי תחזוקה.', 'bad');
           delete S.outposts[h];
           emit('collapse', { h });
         }
@@ -415,9 +415,9 @@ window.TH = window.TH || {};
     const rec = G.S.cells[opt.h];
     const resType = rec && W.RES_TYPES[rec.t] ? rec.t : ['wood', 'food', 'iron'][U.hash(opt.h) % 3];
     const prev = G.S.outposts[opt.h];
-    const nearest = G.nearestStreet(G.S.player.x, G.S.player.y);
-    G.S.outposts[opt.h] = { tier: opt.tier, fuel: prev ? Math.max(prev.fuel, 24) : 24, res: resType, built: G.now(), pts: prev ? prev.pts : 0, label: nearest || 'משושה ' + opt.h.slice(-4), produced: prev ? prev.produced || 0 : 0 };
-    log((prev ? 'שודרג' : 'הוקם') + ' ' + opt.def.name + ' ליד ' + (nearest || 'הלוח') + '.', 'good');
+    const label = G.placeName(G.S.player.x, G.S.player.y);
+    G.S.outposts[opt.h] = { tier: opt.tier, fuel: prev ? Math.max(prev.fuel, 48) : 48, res: resType, built: G.now(), pts: prev ? prev.pts : 0, label, produced: prev ? prev.produced || 0 : 0 };
+    log((prev ? 'שודרג' : 'הוקם') + ' ' + opt.def.name + ' ' + label + '.', 'good');
     emit('built', { h: opt.h, tier: opt.tier });
     G.save();
     return true;
@@ -433,6 +433,15 @@ window.TH = window.TH || {};
     emit('refuel', { h });
     G.save();
     return true;
+  };
+  // human place name: street if named, else nearest extraction point, else the village
+  G.placeName = function (x, y) {
+    const st = G.nearestStreet(x, y);
+    if (st) return 'ברחוב ' + st;
+    let best = null, bd = 260;
+    for (const m of W.markets) { const d = U.dist2(x, y, m.x, m.y); if (d < bd) { bd = d; best = m; } }
+    if (best) return bd < 40 ? 'ליד ' + best.name : U.fmtDist(bd) + ' מ' + best.name;
+    return y < W.start[1] - 350 ? 'ביסוד המעלה' : 'בחולתה';
   };
   G.nearestStreet = function (x, y) {
     let best = null, bd = 45;

@@ -26,6 +26,7 @@ body.night {
   --wax: #A32A1E; --wax-dark: #5C120B;
   color-scheme: dark;
 }
+[hidden] { display: none !important; }
 html, body { height: 100%; }
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--f-body); overflow: hidden; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: none; }
 #app { position: fixed; inset: 0; direction: rtl; }
@@ -186,7 +187,7 @@ table.board tr.me td { font-weight: 700; background: rgba(201,150,46,.18); }
 .rules .r { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; }
 .rules .n { width: 30px; height: 30px; border-radius: 50%; background: #2B2219; color: #F1E7CC; display: grid; place-items: center; font-family: var(--f-display); }
 .rules b { font-family: var(--f-display); font-weight: 400; }
-.secret { position: absolute; top: 46px; left: -36px; transform: rotate(-30deg); background: #9B2318; color: #F1E7CC; font-family: var(--f-stamp); font-size: 18px; padding: 2px 44px; border: 2px solid #2B2219; }
+.secret { position: absolute; z-index: 2; top: 78px; left: -40px; transform: rotate(-30deg); background: #9B2318; color: #F1E7CC; font-family: var(--f-stamp); font-size: 18px; padding: 2px 44px; border: 2px solid #2B2219; }
 
 .toggle { display: flex; gap: 6px; flex-wrap: wrap; }
 .toggle .btn.on { background: var(--ink); color: var(--paper2); }

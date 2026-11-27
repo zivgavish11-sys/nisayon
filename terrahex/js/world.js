@@ -22,6 +22,9 @@ window.TH = window.TH || {};
     industrial: 'iron', railway: 'iron', construction: 'iron', quarry: 'iron', garages: 'iron', depot: 'iron',
   };
   const MARKET_POI = /dining|community|townhall|shop|supermarket|marketplace|cafe|restaurant|post_office|library|place_of_worship|school|swimming|sports_centre|clinic|bank|bar|pub|fountain|square|social|kindergarten|museum|attraction|information/;
+  // bus stops named after a community place become extraction points (Hulata's are mostly unmapped)
+  const STOP_MARKET = /מזכירות|מרפאה|בית כנסת עתיק|בריכת שחייה|מועצה מקומית/;
+  const STOP_MARKET_NAME = { 'מזכירות': 'המזכירות', 'מרפאה': 'המרפאה', 'בית כנסת עתיק': 'בית הכנסת העתיק', 'בריכת שחייה': 'הבריכה', 'מועצה מקומית': 'המועצה' };
   const MINE_POI = /power|fuel|water_tower|tower|works|industrial|bus_stop|recycling|car|charging|parking|silo|storage|mast/;
 
   // ------------------------------------------------------------------
@@ -29,6 +32,7 @@ window.TH = window.TH || {};
     W.data = data;
     U.setOrigin(data.center[0], data.center[1]);
     W.radius = data.radius || 900;
+    W.start = data.start ? U.toXY(data.start[0], data.start[1]) : [0, 0];
 
     const unflat = (f) => { const out = []; for (let i = 0; i < f.length; i += 2) out.push([f[i], f[i + 1]]); return out; };
     W.roads = data.roads.map((r) => ({ cls: r[0], name: r[1] || '', pts: unflat(r[2]) }));
@@ -218,7 +222,9 @@ window.TH = window.TH || {};
       const c = cellAt(p.x, p.y);
       if (!c) continue;
       const tag = p.kind + ':' + p.sub;
-      if (MARKET_POI.test(tag) && !c.f.market) c.f.market = p;
+      const stopPlace = p.sub === 'bus_stop' && STOP_MARKET.exec(p.name || '');
+      if (stopPlace && !c.f.market) c.f.market = { kind: 'stop', sub: 'stop', name: STOP_MARKET_NAME[stopPlace[0]] };
+      else if (MARKET_POI.test(tag) && !c.f.market) c.f.market = p;
       else if (MINE_POI.test(tag) && !c.f.mine) c.f.mine = p;
     }
   }
@@ -228,7 +234,8 @@ window.TH = window.TH || {};
   function buildMarkets() {
     const cands = [];
     for (const c of W.cells.values()) if (c.f.market) cands.push(c);
-    const pr = (c) => (/dining|community|townhall|shop|supermarket|swimming/.test(c.f.market.sub) ? 0 : 1) + U.dist2(c.x, c.y, 0, 0) / 2000;
+    const sx = W.start[0], sy = W.start[1];
+    const pr = (c) => (/dining|community|townhall|shop|supermarket|swimming|stop/.test(c.f.market.sub) ? 0 : 1) + U.dist2(c.x, c.y, sx, sy) / 2000;
     cands.sort((a, b) => pr(a) - pr(b));
     const chosen = [];
     for (const c of cands) {
@@ -236,10 +243,11 @@ window.TH = window.TH || {};
       if (chosen.every((o) => U.dist2(o.x, o.y, c.x, c.y) > 170)) chosen.push(c);
     }
     // fallback — major junction cells far from existing points
-    const js = [...W.cells.values()].filter((c) => c.f.junctions && c.f.major).sort((a, b) => U.dist2(a.x, a.y, 0, 0) - U.dist2(b.x, b.y, 0, 0));
+    const js = [...W.cells.values()].filter((c) => c.f.junctions && c.f.major).sort((a, b) => U.dist2(a.x, a.y, W.start[0], W.start[1]) - U.dist2(b.x, b.y, W.start[0], W.start[1]));
     for (const c of js) {
       if (chosen.length >= 4) break;
       if (U.dist2(c.x, c.y, 0, 0) > W.radius * 0.8) continue;
+      if (U.dist2(c.x, c.y, W.start[0], W.start[1]) > 700) continue;
       if (chosen.every((o) => U.dist2(o.x, o.y, c.x, c.y) > 220)) { c.f.market = { kind: 'junction', sub: 'crossroads', name: '' }; chosen.push(c); }
     }
     W.markets = chosen.map((c, i) => {
@@ -248,6 +256,8 @@ window.TH = window.TH || {};
       const nm = m.name || MARKET_NAMES[sub] || (m.kind === 'junction' ? 'הצומת' : 'נקודת מסירה');
       return { h: c.h, x: c.x, y: c.y, name: nm, code: String.fromCharCode(0x05d0 + i) }; // א, ב, ג...
     });
+    // same name twice (two pools…) → add the village by side of the board
+    for (const m of W.markets) if (W.markets.filter((o) => o.name === m.name).length > 1) m.name += m.y < W.start[1] - 350 ? ' של יסוד המעלה' : ' של חולתה';
     W.marketSet = new Set(W.markets.map((m) => m.h));
   }
 
@@ -255,13 +265,16 @@ window.TH = window.TH || {};
   W.classify = function (c) {
     const f = c.f;
     if (W.marketSet.has(c.h)) return { t: 'market', p: 1 };
-    if (f.mine) return { t: 'iron', p: 0.85 };
+    if (f.mine) return { t: 'iron', p: 0.75 };
     const ak = f.area ? AREA_CLASS[f.area] : null;
-    if (ak === 'iron') return { t: 'iron', p: 0.6 };
-    if (f.junctions >= 1) return { t: 'iron', p: f.major ? 0.5 : 0.28 };
+    if (ak === 'wood') return { t: 'wood', p: f.area === 'grass' ? 0.32 : 0.55 };
+    if (ak === 'food') return { t: 'food', p: /aquaculture|basin|fishpond|reservoir|water/.test(f.area) ? 0.45 : 0.2 };
+    if (ak === 'iron') return { t: 'iron', p: 0.55 };
     if (f.trees >= 2) return { t: 'wood', p: 0.6 };
-    if (ak === 'wood') return { t: 'wood', p: f.area === 'grass' ? 0.3 : 0.55 };
-    if (ak === 'food') return { t: 'food', p: /aquaculture|basin|fishpond|reservoir|water/.test(f.area) ? 0.45 : 0.24 };
+    if (f.junctions >= 1 && f.major) return { t: 'iron', p: 0.3 };
+    // kibbutz lawns, fruit trees and kitchen gardens between the houses (mostly unmapped in OSM)
+    if (f.buildings >= 2) return { t: U.hash(c.h) % 2 ? 'food' : 'wood', p: 0.22 };
+    if (f.junctions >= 1) return { t: 'iron', p: 0.1 };
     if (f.trees === 1) return { t: 'wood', p: 0.25 };
     return { t: null, p: 0 };
   };

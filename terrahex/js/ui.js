@@ -55,6 +55,7 @@ window.TH = window.TH || {};
   // ---------------- toasts, floaters, stamps ----------------
   function toast(text, kind, ms) {
     const box = $('toasts');
+    for (const old of box.children) if (old.textContent === text) old.remove(); // no stacked duplicates
     const el = document.createElement('div');
     el.className = 'toast ' + (kind || '');
     el.textContent = text;
@@ -143,14 +144,14 @@ window.TH = window.TH || {};
     if (S.outposts[h]) lines.push('המאחז שלך: ' + G.OUTPOSTS[S.outposts[h].tier].name);
     if (S.rivalPosts[h]) lines.push('בשליטת ' + G.RIVAL_NAMES[S.rivalPosts[h].who].name);
     if (S.privateCells[h]) lines.push('אזור פרטי: המיקום שלך לא משודר כאן');
-    const st = G.nearestStreet(c.x, c.y);
-    if (st) lines.push('ליד ' + st);
+    lines.push(G.placeName(c.x, c.y));
     return { title, lines };
   }
   let chipT = null;
   function showChip(h) {
     const d = cellDesc(h);
     const el = $('cellChip');
+    if (G.R.extract) return; // the pocket watch owns that spot
     el.innerHTML = '<b>' + esc(d.title) + '</b>' + (d.lines[0] ? ' · ' + esc(d.lines[0]) : '');
     el.hidden = false; el.style.opacity = '1';
     clearTimeout(chipT);
@@ -290,6 +291,7 @@ window.TH = window.TH || {};
       watchBuilt = true;
     }
     el.hidden = false;
+    $('cellChip').hidden = true;
     const f = U.clamp(X.t / X.dur, 0, 1), a = f * Math.PI * 2;
     const hx = 60 + Math.sin(a) * 44, hy = 74 - Math.cos(a) * 44;
     const hand = $('wHand'); hand.setAttribute('x2', hx); hand.setAttribute('y2', hy);
@@ -485,7 +487,7 @@ window.TH = window.TH || {};
     for (const [h, o] of list) {
       const f = U.clamp(o.fuel / 72, 0, 1);
       const r = document.createElement('div'); r.className = 'row';
-      r.innerHTML = `<div class="t" style="flex:1"><b>${G.OUTPOSTS[o.tier].name}</b><span class="muted">${esc(o.label)} · מייצר ${W.RES_TYPES[o.res].he} · ${Math.round(o.pts || 0)} נק׳ · הפיק ${o.produced || 0}</span>
+      r.innerHTML = `<div class="t" style="flex:1"><b>${G.OUTPOSTS[o.tier].name}</b><span class="muted">${esc(o.label)} · מייצר ${G.OUTPOSTS[o.tier].prod} ביום · ${W.RES_TYPES[o.res].he} · ${Math.round(o.pts || 0)} נק׳ · הפיק ${o.produced || 0}</span>
         <div class="candle"><i class="${o.fuel <= 0 ? 'out' : f < 0.25 ? 'low' : ''}" style="width:${Math.max(3, f * 100)}%"></i></div><span class="muted">${o.fuel > 0 ? Math.floor(o.fuel) + ' שעות בנר' : 'הנר כבה. ' + Math.max(0, Math.ceil(24 - (o.dark || 0))) + ' שעות עד קריסה'}</span></div>
         <div class="toggle" style="flex-direction:column"><button class="btn primary" data-fuel="${h}">מלא</button>${G.S.settings.mode === 'sim' ? `<button class="btn" data-go="${h}">לך</button>` : ''}</div>`;
       box.appendChild(r);
@@ -536,7 +538,7 @@ window.TH = window.TH || {};
     for (const h of list) {
       const c = W.cells.get(h);
       const r = document.createElement('div'); r.className = 'row';
-      r.innerHTML = `<div class="t"><b>${esc(G.nearestStreet(c.x, c.y) || 'משושה ' + h.slice(-5))}</b><span class="muted">${U.fmtDist(U.dist2(c.x, c.y, S.player.x, S.player.y))} ממך</span></div><button class="btn" data-h="${h}">הסר</button>`;
+      r.innerHTML = `<div class="t"><b>${esc(G.placeName(c.x, c.y))}</b><span class="muted">${U.fmtDist(U.dist2(c.x, c.y, S.player.x, S.player.y))} ממך</span></div><button class="btn" data-h="${h}">הסר</button>`;
       box.appendChild(r);
     }
     pane.querySelector('#privHere').onclick = () => { G.togglePrivate(here); renderBase(); };

@@ -200,7 +200,7 @@ window.TH = window.TH || {};
     Rn.P = P;
     // camera follows player smoothly
     const pl = S.player;
-    C.x += (pl.x - C.x) * 0.15; C.y += (pl.y - C.y) * 0.15;
+    if (!(Rn.freeUntil > performance.now())) { C.x += (pl.x - C.x) * 0.15; C.y += (pl.y - C.y) * 0.15; }
     C.scale += (C.targetScale - C.scale) * 0.18;
     const wantRot = S.settings.northUp ? 0 : -pl.heading - Math.PI / 2;
     C.rot += U.angleDiff(C.rot, wantRot) * 0.08;
