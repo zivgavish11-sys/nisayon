@@ -8,11 +8,11 @@ window.TH = window.TH || {};
 
   // Resource catalogue — three resources + market (extraction)
   W.RES_TYPES = {
-    wood: { he: 'עץ', rareHe: 'אלון עתיק', color: 'olive' },
-    food: { he: 'מזון', rareHe: 'אמנון החולה', color: 'mustard' },
-    iron: { he: 'ברזל', rareHe: 'נחושת', color: 'brick' },
+    // internal keys stay; players see silver < gold < diamond
+    food: { he: 'כסף', rareHe: 'כסף נדיר', color: 'silver', value: 1 },
+    wood: { he: 'זהב', rareHe: 'זהב נדיר', color: 'gold', value: 2 },
+    iron: { he: 'יהלום', rareHe: 'יהלום נדיר', color: 'diamond', value: 3 },
   };
-  W.RELIC_HE = 'ממצא ארכיאולוגי';
 
   const AREA_CLASS = {
     farmland: 'food', farmyard: 'food', meadow: 'food', allotments: 'food', greenhouse_horticulture: 'food',
@@ -292,8 +292,6 @@ window.TH = window.TH || {};
       rec.max = cls.t === 'iron' ? 2 + Math.floor(r() * 4) : 3 + Math.floor(r() * 4);
       rec.stock = rec.max;
       rec.rare = r() < (cls.t === 'iron' ? 0.2 : 0.14) ? 1 : 0;
-    } else if (!cls.t && c.f.buildings > 0 && r() < 0.035) {
-      rec.t = 'cache'; rec.rare = 1; // hidden archaeology cache — Hula valley digs
     }
     return rec;
   };

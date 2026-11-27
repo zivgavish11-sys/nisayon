@@ -11,7 +11,6 @@ window.TH = window.TH || {};
     nav: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M20 7 L25 20 L20 17 L15 20Z" fill="currentColor"/><path d="M20 33 L25 20 L20 23 L15 20Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
     extract: '<svg viewBox="0 0 40 40"><rect x="7" y="10" width="26" height="21" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M7 10 L33 31 M33 10 L7 31" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20.5" r="5" fill="currentColor"/></svg>',
     rare: '<svg viewBox="0 0 40 40"><path d="M20 5 L24 15 L35 16 L26.5 23 L29 34 L20 28 L11 34 L13.5 23 L5 16 L16 15Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>',
-    dig: '<svg viewBox="0 0 40 40"><path d="M10 31 L25 16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M22 10 L31 19 L27 23 L18 14Z" fill="currentColor"/><path d="M6 33 h12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
     build: '<svg viewBox="0 0 40 40"><path d="M7 33 V18 L20 7 L33 18 V33Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M16 33 V24 H24 V33" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>',
     fuel: '<svg viewBox="0 0 40 40"><rect x="15" y="17" width="10" height="17" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 6 C24 11 24 14 20 15 C16 14 16 11 20 6Z" fill="currentColor"/></svg>',
     cancel: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M14 14 L26 26 M26 14 L14 26" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
@@ -106,37 +105,37 @@ window.TH = window.TH || {};
           A.play(d.left % 2 ? 'tick' : 'tock');
           if (d.left % 10 === 0 || d.left <= 5) A.buzz('tick10');
           break;
-        case 'dispatch': A.play('alert'); A.buzz('danger'); toast('הרעש משך סיור לנקודה! שים עין על הפנסים.', 'warn', 4200); break;
+        case 'dispatch': A.play('alert'); A.buzz('danger'); toast('הרעש משך שומר לנקודה! שים עין על הפנסים.', 'warn', 4200); break;
         case 'extractFail': A.play('caught'); stamp('בוטל', d.reason, 'bad'); break;
-        case 'extractDone': A.play('success'); A.buzz('success'); stamp('מאובטח', '+' + d.val + ' מוניטין · ' + d.n + ' פריטים בכספת', 'good', 2400); break;
+        case 'extractDone': A.play('success'); A.buzz('success'); stamp('מאובטח', '+' + d.val + ' נקודות · ' + d.n + ' פריטים בכספת', 'good', 2400); break;
         case 'spotted': A.play('whistle'); A.buzz('danger'); toast('נחשפת! צא מאור הפנס או הסתתר מאחורי בניין.', 'bad'); break;
-        case 'lost': toast('הסיור איבד אותך.', 'good'); break;
+        case 'lost': toast('השומר איבד אותך.', 'good'); break;
         case 'caught': A.play('caught'); A.buzz('caught'); stamp('נתפס', 'הוחרמו ' + d.lost.length + ' פריטים מהתרמיל', 'bad', 2400); break;
         case 'warn':
-          if (d.kind === 'patrol') { A.buzz('patrolNear'); toast('סיור במרחק ' + U.fmtDist(d.d) + '.', 'warn'); }
+          if (d.kind === 'patrol') { A.buzz('patrolNear'); toast('שומר במרחק ' + U.fmtDist(d.d) + '.', 'warn'); }
           if (d.kind === 'rival') { A.buzz('rival'); A.play('alert'); toast('צעדים מאחוריך. מישהו קרוב, ' + U.fmtDist(d.d) + '.', 'warn'); }
           break;
-        case 'rivalPing': A.buzz('rival'); toast('שמועה בעמק: ' + d.name + ' שמע על המטען שלך ויוצא למארב.', 'warn', 4500); break;
-        case 'rivalGone': toast('היריב איבד עניין.', 'good'); break;
-        case 'ambush': A.play('caught'); A.buzz('caught'); stamp('מארב!', d.name + ' לקח ' + d.stolen.length + ' פריטים', 'bad', 2400); break;
+        case 'rivalPing': A.buzz('rival'); toast('גנב שמע על המטען שלך ויוצא אחריך.', 'warn', 4500); break;
+        case 'rivalGone': toast('הגנב איבד עניין.', 'good'); break;
+        case 'ambush': A.play('caught'); A.buzz('caught'); stamp('גנב!', 'לקח ' + d.stolen.length + ' פריטים', 'bad', 2400); break;
         case 'stormWarn': A.play('thunder'); toast('סופה מתקרבת מ' + d.from + '. בתוכה אי אפשר לאסוף, אבל גם הפנסים חלשים.', 'warn', 5000); break;
         case 'stormIn': A.play('thunder'); toast('אתה בתוך הסופה. ראות נמוכה, הליכה איטית.', 'warn'); break;
-        case 'radar': A.play('radar'); toast('המכ״ם פועל: כל הסיורים גלויים ל־45 שניות.', 'good'); break;
-        case 'decoy': A.play('paper'); toast('הפיתיון משדר. הסיורים בדרך אליו.', 'good'); break;
+        case 'radar': A.play('radar'); toast('המכ״ם פועל: כל השומרים גלויים ל־45 שניות.', 'good'); break;
+        case 'decoy': A.play('paper'); toast('הפיתיון משדר. השומרים בדרך אליו.', 'good'); break;
         case 'built': A.play('wood'); A.buzz('stamp'); toast(G.OUTPOSTS[d.tier].name + ' הוצב על הלוח.', 'good'); break;
-        case 'refuel': A.play('coin'); toast('הנר מולא ל־24 שעות נוספות.', 'good'); break;
+        case 'refuel': A.play('coin'); toast('האנרגיה מולאה ל־24 שעות נוספות.', 'good'); break;
         case 'collapse': toast('מאחז קרס בגלל הזנחה.', 'bad', 4500); break;
         case 'seasonEnd': showSeasonEnd(); break;
-        case 'raidStart': A.play('alert'); A.buzz('rival'); toast('החבלה התחילה. הישאר במשושה 30 שניות. ' + d.name + ' כבר בדרך.', 'warn', 4500); break;
+        case 'raidStart': A.play('alert'); A.buzz('rival'); toast('הכיבוש התחיל. הישאר במשושה 30 שניות. ' + d.name + ' כבר בדרך.', 'warn', 4500); break;
         case 'raidFail': A.play('caught'); stamp('נכשל', d.reason, 'bad'); break;
-        case 'raidDone': A.play('success'); A.buzz('success'); stamp('פורק', 'המאחז של ' + d.name + ' · +' + d.rep + ' מוניטין', 'good', 2400); break;
-        case 'orderDone': setTimeout(() => { A.play('success'); stamp('הזמנה בוצעה', '+' + d.o.rep + ' מוניטין · ' + G.costText(d.o.gift), 'good', 2200); }, 2600); break;
+        case 'raidDone': A.play('success'); A.buzz('success'); stamp('נכבש', 'המאחז של ' + d.name + ' · +' + d.rep + ' נקודות', 'good', 2400); break;
+        case 'orderDone': setTimeout(() => { A.play('success'); stamp('משימה בוצעה', '+' + d.o.rep + ' נקודות · ' + G.costText(d.o.gift), 'good', 2200); }, 2600); break;
         case 'toast': toast(d.text); break;
       }
     }
   }
 
-  const TYPE_HE = { wood: 'חורשה', food: 'שדה', iron: 'מכרה ברזל', market: 'נקודת הפקדה', cache: 'אתר עתיקות', dug: 'בור חפור' };
+  const TYPE_HE = { wood: 'מכרה זהב', food: 'מכרה כסף', iron: 'מכרה יהלומים', market: 'נקודת הפקדה' };
   function cellDesc(h) {
     const S = G.S, rec = S.cells[h], c = W.cells.get(h);
     if (!c) return { title: 'מחוץ ללוח', lines: [] };
@@ -145,7 +144,6 @@ window.TH = window.TH || {};
     let title = m ? m.code + ' · ' + m.name : rec && rec.t ? TYPE_HE[rec.t] : 'משושה ריק';
     const lines = [];
     if (rec && W.RES_TYPES[rec.t]) lines.push(W.RES_TYPES[rec.t].he + ': ' + rec.stock + ' מתוך ' + rec.max + (rec.rare ? ' · ★ ' + W.RES_TYPES[rec.t].rareHe : ''));
-    if (rec && rec.t === 'cache' && rec.rare) lines.push('★ ' + W.RELIC_HE + ' קבור כאן');
     if (S.outposts[h]) lines.push('המאחז שלך: ' + G.OUTPOSTS[S.outposts[h].tier].name);
     if (S.rivalPosts[h]) lines.push('בשליטת ' + G.RIVAL_NAMES[S.rivalPosts[h].who].name);
     if (S.privateCells[h]) lines.push('אזור פרטי: המיקום שלך לא משודר כאן');
@@ -173,12 +171,12 @@ window.TH = window.TH || {};
   function sealContext() {
     const S = G.S, R = G.R;
     if (R.extract) return { icon: 'cancel', text: 'מפקיד ' + U.fmtClock(R.extract.dur - R.extract.t), act: 'cancel', pulse: false };
-    if (R.raid) return { icon: 'raid', text: 'חבלה ' + U.fmtClock(R.raid.dur - R.raid.t), act: 'none', pulse: false };
+    if (R.raid) return { icon: 'raid', text: 'כיבוש ' + U.fmtClock(R.raid.dur - R.raid.t), act: 'none', pulse: false };
     const m = G.marketAtPlayer();
     if (m && S.bag.length) return { icon: 'extract', text: m.safe ? 'הפקד (30 ש׳)' : 'הפקד', act: 'extract', pulse: true };
     const rare = G.rareHere();
-    if (rare) return { icon: rare.t === 'cache' ? 'dig' : 'rare', text: rare.t === 'cache' ? 'חפור' : 'אסוף נדיר', act: 'rare', pulse: true };
-    if (G.rivalHere()) return { icon: 'raid', text: 'חבל במאחז', act: 'raid', pulse: true };
+    if (rare) return { icon: 'rare', text: 'אסוף נדיר', act: 'rare', pulse: true };
+    if (G.rivalHere()) return { icon: 'raid', text: 'כבוש מאחז', act: 'raid', pulse: true };
     const own = S.outposts[G.cellHere()];
     if (own && own.fuel < 48 && (S.vault.food || 0) > 0) return { icon: 'fuel', text: 'תחזק', act: 'fuel', pulse: own.fuel < 12 };
     const opt = G.outpostOption();
@@ -269,7 +267,7 @@ window.TH = window.TH || {};
         const k = Math.min(Math.abs(kx), Math.abs(ky));
         el.style.left = (cx + dx * k) + 'px'; el.style.top = (cy + dy * k) + 'px';
         el.querySelector('svg').style.transform = 'rotate(' + Math.atan2(dy, dx) + 'rad)';
-        const txt = nm.m.code ? nm.m.code + ' · ' + U.fmtDist(nm.d) : 'מחסן · ' + U.fmtDist(nm.d);
+        const txt = nm.m.code ? nm.m.code + ' · ' + U.fmtDist(nm.d) : 'בסיס · ' + U.fmtDist(nm.d);
         if ($('edgeTxt').textContent !== txt) $('edgeTxt').textContent = txt;
       }
     } else el.hidden = true;
@@ -308,7 +306,7 @@ window.TH = window.TH || {};
     $('wArc').setAttribute('d', f <= 0 ? '' : `M60 74 L60 21 A53 53 0 ${large} 1 ${60 + Math.sin(a) * 53} ${74 - Math.cos(a) * 53} Z`);
     $('wNum').textContent = Math.ceil(X.dur - X.t);
     el.classList.toggle('out', X.out > 0);
-    $('wSub').textContent = X.out > 0 ? 'חזור לטווח! ' + Math.ceil((G.R.raid ? 4 : 6) - X.out) : G.R.raid ? 'חבלה' : 'הפקדה';
+    $('wSub').textContent = X.out > 0 ? 'חזור לטווח! ' + Math.ceil((G.R.raid ? 4 : 6) - X.out) : G.R.raid ? 'כיבוש' : 'הפקדה';
   }
 
   // ---------------- icon canvases ----------------
@@ -322,7 +320,7 @@ window.TH = window.TH || {};
     const P = Rn.PAL[G.isNight() ? 'night' : 'day'];
     if (rare) { x.strokeStyle = P.food; x.lineWidth = size * 0.06; x.beginPath(); x.arc(0, 0, size * 0.46, 0, 7); x.stroke(); }
     const ic = TH.Rn.ICON[kind];
-    if (ic) ic(x, size * 0.42, P[kind] || P.relic);
+    if (ic) ic(x, size * 0.42, Rn.resCol(kind, P));
     return c;
   }
   function drawBagIcon() {
@@ -365,7 +363,7 @@ window.TH = window.TH || {};
       const b = document.createElement('button');
       b.className = 'slot' + (it ? ' filled' : '') + (it && it.q !== 'common' ? ' rare' : '');
       if (it) {
-        b.appendChild(iconCanvas(it.r === 'relic' ? 'relic' : it.r, 48, it.q !== 'common'));
+        b.appendChild(iconCanvas(it.r, 48, it.q !== 'common'));
         const n = document.createElement('span'); n.className = 'nm'; n.textContent = dropArm === i ? 'לזרוק?' : G.itemName(it); b.appendChild(n);
         const h = document.createElement('span'); h.className = 'heat'; h.textContent = '+' + G.itemHeat(it); b.appendChild(h);
         b.setAttribute('aria-label', G.itemName(it));
@@ -374,7 +372,7 @@ window.TH = window.TH || {};
       slots.appendChild(b);
     }
     const open = G.orders().filter((o) => !o.done);
-    if (open.length) root.insertAdjacentHTML('beforeend', '<div class="row"><div class="t"><b>הזמנות פתוחות</b><span class="muted">' + open.map((o) => esc(o.text) + (o.k === 'map' ? ' (' + Math.min(o.prog || 0, o.n) + '/' + o.n + ')' : '')).join(' · ') + '</span></div></div>');
+    if (open.length) root.insertAdjacentHTML('beforeend', '<div class="row"><div class="t"><b>משימות פתוחות</b><span class="muted">' + open.map((o) => esc(o.text) + (o.k === 'map' ? ' (' + Math.min(o.prog || 0, o.n) + '/' + o.n + ')' : '')).join(' · ') + '</span></div></div>');
     const gm = root.querySelector('#goMarket');
     if (gm) gm.onclick = () => { if (G.S.settings.mode === 'sim') G.setTarget(nm.m.x, nm.m.y); closeSheets(); Rn.freeUntil = 0; };
     wireClose(root);
@@ -387,8 +385,8 @@ window.TH = window.TH || {};
       const T = G.TOOLS[k], ok = G.canAfford(T.cost);
       return `<div class="row"><div class="t"><b>${T.name}</b><span class="muted">${T.desc} עולה ${G.costText(T.cost)} מהכספת.</span></div><button class="btn ${ok ? 'primary' : ''}" data-tool="${k}" ${ok ? '' : 'disabled'}>הפעל</button></div>`;
     };
-    root.innerHTML = hdr('כלים', `בכספת: ${v.wood} עץ · ${v.food} מזון · ${v.iron} ברזל`) +
-      `<div class="row"><div class="t"><b>קצב תנועה</b><span class="muted">ריצה מהירה פי 2, אבל הסיורים שומעים אותך מ־22 מ׳ והחום עולה.</span></div><div class="toggle"><button class="btn ${G.R.running ? '' : 'on'}" data-run="0">הליכה</button><button class="btn ${G.R.running ? 'on' : ''}" data-run="1">ריצה</button></div></div>` +
+    root.innerHTML = hdr('כלים', `בכספת: ${v.iron} יהלום · ${v.wood} זהב · ${v.food} כסף`) +
+      `<div class="row"><div class="t"><b>קצב תנועה</b><span class="muted">ריצה מהירה פי 2, אבל השומרים שומעים אותך מ־22 מ׳ והחום עולה.</span></div><div class="toggle"><button class="btn ${G.R.running ? '' : 'on'}" data-run="0">הליכה</button><button class="btn ${G.R.running ? 'on' : ''}" data-run="1">ריצה</button></div></div>` +
       toolRow('radar') + toolRow('decoy') +
       `<div class="row"><div class="t"><b>מיקום</b><span class="muted">${S.settings.mode === 'gps' ? 'עוקב אחרי ה־GPS שלך.' : 'סימולציה: הקש על המפה כדי ללכת לשם.'} מיקום אמיתי עובד רק בתוך חולתה.</span></div><div class="toggle"><button class="btn ${S.settings.mode === 'sim' ? 'on' : ''}" data-mode="sim">סימולציה</button><button class="btn ${S.settings.mode === 'gps' ? 'on' : ''}" data-mode="gps">GPS</button></div></div>` +
       `<div class="row"><div class="t"><b>המפה</b><span class="muted">זום, מרכוז וכיוון.</span></div><div class="toggle"><button class="btn" data-zoom="1.4" aria-label="התקרב">+</button><button class="btn" data-zoom="0.7" aria-label="התרחק">−</button><button class="btn" data-center>מרכז</button></div></div>`;
@@ -418,9 +416,9 @@ window.TH = window.TH || {};
       if (opt && opt.blocked) actions += `<p class="muted">${esc(opt.blocked)}</p>`;
       else if (opt && opt.max) actions += '<p class="muted">המאחז ברמה המקסימלית.</p>';
       else if (opt) {
-        actions += `<div class="row"><div class="t"><b>${opt.own ? 'שדרג ל' : 'בנה '}${opt.def.name}</b><span class="muted">${opt.def.desc} עולה ${G.costText(opt.def.cost)}. צורך מזון אחד ליום.</span></div><button class="btn primary" id="doBuild" ${opt.afford ? '' : 'disabled'}>${opt.afford ? 'בנה' : 'חסר'}</button></div>`;
+        actions += `<div class="row"><div class="t"><b>${opt.own ? 'שדרג ל' : 'בנה '}${opt.def.name}</b><span class="muted">${opt.def.desc} עולה ${G.costText(opt.def.cost)}. צורך כסף אחד ליום לאנרגיה.</span></div><button class="btn primary" id="doBuild" ${opt.afford ? '' : 'disabled'}>${opt.afford ? 'בנה' : 'חסר'}</button></div>`;
       }
-      if (S.outposts[h]) actions += `<div class="row"><div class="t"><b>תחזוקה</b><span class="muted">בנר נשארו ${Math.floor(S.outposts[h].fuel)} שעות.</span></div><button class="btn" id="doFuel">מלא (1 מזון)</button></div>`;
+      if (S.outposts[h]) actions += `<div class="row"><div class="t"><b>תחזוקה</b><span class="muted">נשארו ${Math.floor(S.outposts[h].fuel)} שעות אנרגיה.</span></div><button class="btn" id="doFuel">מלא (1 כסף)</button></div>`;
       if (!W.marketSet.has(h) && !S.outposts[h]) actions += `<div class="row"><div class="t"><b>${S.privateCells[h] ? 'בטל אזור פרטי' : 'סמן כאזור פרטי'}</b><span class="muted">בבית או בעבודה. כאן המיקום שלך לא משודר ולא יופיעו נקודות משחק.</span></div><button class="btn" id="doPriv">${S.privateCells[h] ? 'בטל' : 'סמן'}</button></div>`;
     } else if (G.S.settings.mode === 'sim') {
       actions += `<div class="row"><div class="t"><b>לך לשם</b><span class="muted">${U.fmtDist(dist)} בהליכה</span></div><button class="btn primary" id="doGo">לך</button></div>`;
@@ -469,14 +467,14 @@ window.TH = window.TH || {};
     const S = G.S, v = S.vault;
     pane.innerHTML = `<h3>הכספת</h3><p class="muted">מה שהוברח בהצלחה. משאבים נדירים נכנסים כ־3 יחידות רגילות ונספרים גם כאוצר.</p><div class="vault" id="crates"></div>
       <h3>הסיכום שלך</h3><div class="stats">
-        <div class="stat"><b>${G.score()}</b><span>מוניטין</span></div>
+        <div class="stat"><b>${G.score()}</b><span>נקודות</span></div>
         <div class="stat"><b>${G.rank()}</b><span>מקום בעמק</span></div>
         <div class="stat"><b>${S.stats.extracted}</b><span>הברחות</span></div>
         <div class="stat"><b>${S.stats.caught}</b><span>נתפסת</span></div>
         <div class="stat"><b>${(S.stats.dist / 1000).toFixed(2)}</b><span>ק״מ הליכה</span></div>
         <div class="stat"><b>${Object.keys(S.explored).length}</b><span>משושים ממופים</span></div>
         <div class="stat"><b>${S.stats.bestRun}</b><span>ההברחה הגדולה</span></div>
-        <div class="stat"><b>${S.stats.raids || 0}</b><span>חבלות</span></div>
+        <div class="stat"><b>${S.stats.raids || 0}</b><span>כיבושים</span></div>
       </div>
       <h3>מחירון בנייה</h3>
       ${[1, 2, 3].map((t) => `<div class="row"><div class="t"><b>${G.OUTPOSTS[t].name}</b><span class="muted">${G.OUTPOSTS[t].desc}</span></div><span class="cost">${G.costText(G.OUTPOSTS[t].cost)}</span></div>`).join('')}`;
@@ -487,49 +485,48 @@ window.TH = window.TH || {};
       const t = document.createElement('div'); t.innerHTML = `<b>${n}</b><span class="muted">${esc(label)}</span>`;
       d.appendChild(t); crates.appendChild(d);
     };
-    add('wood', v.wood || 0, 'עץ'); add('food', v.food || 0, 'מזון'); add('iron', v.iron || 0, 'ברזל');
-    add('iron', v.rare || 0, 'אוצרות נדירים', true); add('relic', v.relic || 0, 'ממצאים ארכיאולוגיים', true);
+    add('iron', v.iron || 0, 'יהלום'); add('wood', v.wood || 0, 'זהב'); add('food', v.food || 0, 'כסף');
+    add('iron', v.rare || 0, 'אוצרות נדירים', true);
   }
 
   function paneOrders(pane) {
     const list = G.orders();
     const left = 86400000 - ((G.now() - G.S.seasonStart) % 86400000);
-    pane.innerHTML = `<h3>הזמנות מהשוק השחור</h3><p class="muted">שלוש הזמנות ביום. מתחלפות בעוד ${Math.floor(left / 3600000)} שעות. כל הזמנה מוסיפה מוניטין ומשאבים לכספת.</p><div id="olist"></div>`;
+    pane.innerHTML = `<h3>משימות</h3><p class="muted">שלוש משימות ביום. מתחלפות בעוד ${Math.floor(left / 3600000)} שעות. כל משימה מוסיפה נקודות ומשאבים לכספת.</p><div id="olist"></div>`;
     const box = pane.querySelector('#olist');
     for (const o of list) {
       const r = document.createElement('div'); r.className = 'row';
       const prog = o.k === 'map' && !o.done ? ` · ${Math.min(o.prog || 0, o.n)}/${o.n}` : '';
-      r.innerHTML = `<div class="t"><b style="${o.done ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(o.text)}</b><span class="muted">פרס: ${o.rep} מוניטין · ${G.costText(o.gift)}${prog}</span></div><span class="ostamp ${o.done ? 'done' : ''}">${o.done ? 'בוצע' : 'פתוח'}</span>`;
+      r.innerHTML = `<div class="t"><b style="${o.done ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(o.text)}</b><span class="muted">פרס: ${o.rep} נקודות · ${G.costText(o.gift)}${prog}</span></div><span class="ostamp ${o.done ? 'done' : ''}">${o.done ? 'בוצע' : 'פתוח'}</span>`;
       box.appendChild(r);
     }
   }
 
   function panePosts(pane) {
     const S = G.S, list = Object.entries(S.outposts);
-    pane.innerHTML = `<h3>המאחזים שלך</h3><p class="muted">כל מאחז מייצר משאבים לכספת כל עוד הנר דולק. מילוי עולה מזון אחד ומוסיף 24 שעות (עד 72). נר שכבה יממה, המאחז קורס.</p><div id="plist"></div>`;
+    pane.innerHTML = `<h3>המאחזים שלך</h3><p class="muted">כל מאחז מייצר משאבים לכספת כל עוד יש לו אנרגיה. מילוי עולה כסף אחד ומוסיף 24 שעות (עד 72). מאחז בלי אנרגיה יממה שלמה קורס.</p><div id="plist"></div>`;
     const box = pane.querySelector('#plist');
-    if (!list.length) box.innerHTML = '<div class="row"><div class="t"><b>עוד אין מאחזים</b><span class="muted">עמוד על משושה שמיפית, עם 4 עץ ו־2 מזון בכספת, ולחץ על החותם.</span></div></div>';
+    if (!list.length) box.innerHTML = '<div class="row"><div class="t"><b>עוד אין מאחזים</b><span class="muted">עמוד על משושה שמיפית, עם 4 זהב ו־2 כסף בכספת, ולחץ על הכפתור.</span></div></div>';
     for (const [h, o] of list) {
       const f = U.clamp(o.fuel / 72, 0, 1);
       const r = document.createElement('div'); r.className = 'row';
       r.innerHTML = `<div class="t" style="flex:1"><b>${G.OUTPOSTS[o.tier].name}</b><span class="muted">${esc(o.label)} · מייצר ${G.OUTPOSTS[o.tier].prod} ביום · ${W.RES_TYPES[o.res].he} · ${Math.round(o.pts || 0)} נק׳ · הפיק ${o.produced || 0}</span>
-        <div class="candle"><i class="${o.fuel <= 0 ? 'out' : f < 0.25 ? 'low' : ''}" style="width:${Math.max(3, f * 100)}%"></i></div><span class="muted">${o.fuel > 0 ? Math.floor(o.fuel) + ' שעות בנר' : 'הנר כבה. ' + Math.max(0, Math.ceil(24 - (o.dark || 0))) + ' שעות עד קריסה'}</span></div>
+        <div class="candle"><i class="${o.fuel <= 0 ? 'out' : f < 0.25 ? 'low' : ''}" style="width:${Math.max(3, f * 100)}%"></i></div><span class="muted">${o.fuel > 0 ? Math.floor(o.fuel) + ' שעות אנרגיה' : 'נגמרה האנרגיה. ' + Math.max(0, Math.ceil(24 - (o.dark || 0))) + ' שעות עד קריסה'}</span></div>
         <div class="toggle" style="flex-direction:column"><button class="btn primary" data-fuel="${h}">מלא</button>${G.S.settings.mode === 'sim' ? `<button class="btn" data-go="${h}">לך</button>` : ''}</div>`;
       box.appendChild(r);
     }
     box.querySelectorAll('[data-fuel]').forEach((b) => (b.onclick = () => { G.refuel(b.dataset.fuel); renderBase(); }));
     box.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { const c = W.cells.get(b.dataset.go); G.setTarget(c.x, c.y); closeBase(); Rn.freeUntil = 0; }));
     const rp = Object.values(S.rivalPosts);
-    pane.insertAdjacentHTML('beforeend', `<h3>מאחזי היריבים</h3><p class="muted">${rp.length} מאחזים של מבריחים אחרים מפוזרים בשולי הלוח. אי אפשר לבנות עליהם, אבל אפשר לחבל בהם: עמוד 30 שניות במשושה ולחץ על החותם. הבעלים יבוא לחפש אותך.</p>`);
+    pane.insertAdjacentHTML('beforeend', `<h3>מאחזי היריבים</h3><p class="muted">${rp.length} מאחזים של מבריחים אחרים מפוזרים בשולי הלוח. אי אפשר לבנות עליהם, אבל אפשר לכבוש אותם: עמוד 30 שניות במשושה ולחץ על הכפתור. הבעלים יבוא לחפש אותך.</p>`);
   }
 
   const ADS = [
-    'דרושים: שומרי לילה לסיורי העמק. פנס ומעיל יסופקו.',
+    'דרושים: שומרי לילה לעמק. פנס ומעיל יסופקו.',
     'נמכר: תרמיל עור משומש, כמעט לא נתפס. לפרטים: הכלבו.',
     'אזהרה ממשרד החקלאות: הסופות יגיעו מהמערב השבוע.',
     'מועדון החברים: ערב שירה בציבור ביום חמישי. לא לשאול על הארגזים.',
-    'נמצא ליד הבריכה: כד חרס עתיק. הבעלים מתבקש לא לפנות.',
-    'הדגה מודיעה: אמנון החולה בעונה. מחירים גבוהים בשוק השחור.',
+    'היהלומים בעונה. מחירים גבוהים בשוק השחור.',
   ];
   function paneNews(pane) {
     const S = G.S, board = G.board(), rank = G.rank(), leader = board[0];
@@ -541,9 +538,9 @@ window.TH = window.TH || {};
     const news = S.log.slice(0, 6).map((l) => `<p>${esc(l.text)}</p>`).join('') || '<p>שקט בעמק. אף אחד עוד לא הבריח דבר. כנראה.</p>';
     pane.innerHTML = `<article class="paper">
       <div class="mast"><div class="name">כרוניקת העמק</div>
-        <div class="meta"><span>עונה ${S.seasonNo} · גיליון יום ${U.clamp(G.day(), 1, 14)}</span><span>נותרו ${dLeft} ימים ו־${hLeft} שעות</span><span>מחיר: 2 ברזל</span></div></div>
+        <div class="meta"><span>עונה ${S.seasonNo} · גיליון יום ${U.clamp(G.day(), 1, 14)}</span><span>נותרו ${dLeft} ימים ו־${hLeft} שעות</span><span>מחיר: 2 כסף</span></div></div>
       <h2 class="headline">${headline}</h2>
-      <table class="board"><thead><tr><th>#</th><th>מבריח</th><th>מאחזים</th><th>מוניטין</th></tr></thead><tbody>
+      <table class="board"><thead><tr><th>#</th><th>מבריח</th><th>מאחזים</th><th>נקודות</th></tr></thead><tbody>
       ${board.map((b, i) => `<tr class="${b.me ? 'me' : ''}"><td>${i + 1}</td><td><span class="dot" style="background:${b.me ? 'var(--blue)' : Rn.PAL.day[b.color]}"></span>${esc(b.name)}</td><td>${b.outposts}</td><td>${b.score}</td></tr>`).join('')}
       </tbody></table>
       <div class="cols">${news}<p><b>מודעות.</b> ${ads.map(esc).join(' ')}</p>
@@ -601,7 +598,7 @@ window.TH = window.TH || {};
     UI.tab = 'news';
     openBase('news');
     const pane = $('pane');
-    pane.insertAdjacentHTML('afterbegin', `<div class="paper" style="margin-bottom:14px;text-align:center"><div class="headline">העונה הסתיימה</div><p>סיימת במקום ${G.rank()} עם ${G.score()} מוניטין. המפה תימחק והקרטוגרף יתחיל דף חדש.</p><button class="btn primary" id="newSeason">פתח עונה חדשה</button></div>`);
+    pane.insertAdjacentHTML('afterbegin', `<div class="paper" style="margin-bottom:14px;text-align:center"><div class="headline">העונה הסתיימה</div><p>סיימת במקום ${G.rank()} עם ${G.score()} נקודות. המפה תימחק והקרטוגרף יתחיל דף חדש.</p><button class="btn primary" id="newSeason">פתח עונה חדשה</button></div>`);
     pane.querySelector('#newSeason').onclick = () => { G.newSeason(); closeBase(); stamp('עונה ' + G.S.seasonNo, 'הלוח נפרש מחדש', 'good'); };
   }
 
@@ -618,11 +615,11 @@ window.TH = window.TH || {};
       <div class="actions"><button class="btn primary" id="openBox">פתח את הקופסה</button></div></div>`;
     const rules = `<div class="box"><div class="band">חוקי המשחק · כרטיס 1 מתוך 1</div>
       <div class="rules">
-        <div class="r"><span class="n">1</span><div><b>לך ואסוף.</b> הלוח הוא קיבוץ חולתה האמיתי. כל משושה שאתה מתקרב אליו משורטט ומקבל משאב: עץ מהחורשות, מזון מהשדות והבריכות, ברזל מהצמתים.</div></div>
-        <div class="r"><span class="n">2</span><div><b>התרמיל חם.</b> מה שאספת עוד לא שלך. כל פריט מעלה את מד החום, ונדירים מעלים הרבה. ככל שחם יותר, יש יותר סיורים והפנסים שלהם רחוקים יותר.</div></div>
-        <div class="r"><span class="n">3</span><div><b>הברח.</b> הגע לנקודת הפקדה (משושה כחול עם ארגז) ולחץ על החותם. שרוד 60 שניות בתוך העיגול. הרעש מושך סיור.</div></div>
-        <div class="r"><span class="n">4</span><div><b>אל תיכנס לאור.</b> סיור שרואה אותך מספיק זמן מחרים חצי מהתרמיל ואת כל הנדירים. בניינים חוסמים את הפנס.</div></div>
-        <div class="r"><span class="n">5</span><div><b>בנה.</b> מהכספת בונים מאחזים על משושים. הם מייצרים משאבים, אבל צריך להאכיל אותם במזון כל יום. אחרי 14 יום הלוח נמחק.</div></div>
+        <div class="r"><span class="n">1</span><div><b>לך ואסוף.</b> הלוח הוא קיבוץ חולתה האמיתי. כל משושה שאתה מתקרב אליו משורטט ומקבל משאב: כסף מהשדות והבריכות, זהב מהחורשות והגינות, יהלומים מהצמתים. יהלום הכי שווה, אחריו זהב ואז כסף.</div></div>
+        <div class="r"><span class="n">2</span><div><b>התרמיל חם.</b> מה שאספת עוד לא שלך. כל פריט מעלה את מד החום, ונדירים מעלים הרבה. ככל שחם יותר, יש יותר שומרים והפנסים שלהם רחוקים יותר.</div></div>
+        <div class="r"><span class="n">3</span><div><b>הברח.</b> הגע לנקודת הפקדה (משושה כחול עם ארגז) ולחץ על הכפתור. שרוד 60 שניות בתוך העיגול. הרעש מושך שומר.</div></div>
+        <div class="r"><span class="n">4</span><div><b>אל תיכנס לאור.</b> שומר שרואה אותך מספיק זמן מחרים חצי מהתרמיל ואת כל הנדירים. בניינים חוסמים את הפנס.</div></div>
+        <div class="r"><span class="n">5</span><div><b>בנה.</b> מהכספת בונים מאחזים על משושים. הם מייצרים משאבים, אבל צריך לטעון להם אנרגיה (כסף אחד) כל יום. אחרי 14 יום הלוח נמחק.</div></div>
         <p class="muted" style="margin:0">בגרסת הניסיון הקש על המפה כדי ללכת. בחולתה עצמה אפשר לעבור ל־GPS בתפריט הכלים. רטט וצלילים מספרים לך מה קורה בלי להסתכל.</p>
       </div>
       <div class="actions" style="background:#F1E7CC;padding-top:4px"><button class="btn primary" id="startGame">יוצאים לשטח</button></div></div>`;
@@ -661,7 +658,7 @@ window.TH = window.TH || {};
     x.strokeStyle = P.roadEdge; x.lineWidth = 9; x.lineCap = 'round';
     x.beginPath(); x.moveTo(-10, h * 0.7); x.bezierCurveTo(w * 0.3, h * 0.4, w * 0.6, h * 0.95, w + 10, h * 0.45); x.stroke();
     x.strokeStyle = P.road; x.lineWidth = 6; x.stroke();
-    const tok = (tx, ty, kind) => { x.save(); x.translate(tx, ty); x.fillStyle = P.paper2; x.strokeStyle = P.ink; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 15, 0, 7); x.fill(); x.stroke(); TH.Rn.ICON[kind](x, 14, P[kind]); x.restore(); };
+    const tok = (tx, ty, kind) => { x.save(); x.translate(tx, ty); x.fillStyle = P.paper2; x.strokeStyle = P.ink; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 15, 0, 7); x.fill(); x.stroke(); TH.Rn.ICON[kind](x, 14, TH.Rn.resCol(kind, P)); x.restore(); };
     tok(w * 0.18, h * 0.3, 'wood'); tok(w * 0.42, h * 0.22, 'food'); tok(w * 0.7, h * 0.3, 'iron'); tok(w * 0.86, h * 0.72, 'market');
     x.save(); x.translate(w * 0.52, h * 0.6); TH.Rn.piece(x, 2, P.player, 22); x.restore();
     x.save(); x.translate(w * 0.3, h * 0.75); TH.Rn.piece(x, 1, P.rivalB, 18); x.restore();

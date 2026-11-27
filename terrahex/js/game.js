@@ -16,18 +16,18 @@ window.TH = window.TH || {};
     regenMin: 6,          // minutes per stock unit regrowth
     extractTime: 60, safehouseTime: 30, extractRadius: 38,
     seasonDays: 14,
-    heat: { common: 3, rare: 14, relic: 24 },
-    value: { common: 1, rare: 5, relic: 12 },
+    heat: { common: 3, rare: 14 },
+    rareMult: 5, // a rare item is worth 5× its resource's value
   };
   G.OUTPOSTS = [
     null,
-    { name: 'בקתת מבריחים', cost: { wood: 4, food: 2 }, prod: 6, pts: 5, desc: 'מייצרת 6 יחידות ביום אל הכספת.' },
-    { name: 'מגדל תצפית', cost: { wood: 6, iron: 3 }, prod: 10, pts: 9, desc: 'מייצר 10 ביום וחושף סיורים ברדיוס 160 מ׳, גם בערפל.' },
-    { name: 'מחסן מבוצר', cost: { iron: 6, wood: 4, food: 4 }, prod: 16, pts: 15, desc: 'מייצר 16 ביום ומשמש נקודת הפקדה פרטית של 30 שניות בלבד.' },
+    { name: 'טירה', cost: { wood: 4, food: 2 }, prod: 6, pts: 5, desc: 'מייצרת 6 יחידות ביום אל הכספת.' },
+    { name: 'מגדל תצפית', cost: { wood: 6, iron: 3 }, prod: 10, pts: 9, desc: 'מייצר 10 ביום וחושף שומרים ברדיוס 160 מ׳, גם בערפל.' },
+    { name: 'בסיס', cost: { iron: 6, wood: 4, food: 4 }, prod: 16, pts: 15, desc: 'מייצר 16 ביום ומשמש נקודת הפקדה פרטית של 30 שניות בלבד.' },
   ];
   G.TOOLS = {
-    radar: { name: 'מכ״ם סריקה', cost: { iron: 2 }, desc: 'חושף את כל הסיורים והיריב ל־45 שניות.' },
-    decoy: { name: 'פיתיון', cost: { wood: 2, food: 1 }, desc: 'משדר מטען מזויף ל־60 שניות. סיורים ויריבים נמשכים אליו.' },
+    radar: { name: 'מכ״ם סריקה', cost: { iron: 2 }, desc: 'חושף את כל השומרים והגנב ל־45 שניות.' },
+    decoy: { name: 'פיתיון', cost: { wood: 2, food: 1 }, desc: 'משדר מטען מזויף ל־60 שניות. שומרים וגנבים נמשכים אליו.' },
   };
   const RIVAL_NAMES = [
     { name: 'השועל מהדגה', color: 'rivalA' }, { name: 'אחים כנעני', color: 'rivalB' },
@@ -46,7 +46,7 @@ window.TH = window.TH || {};
       dayOffset: 0, // debug time travel (days)
       player: { x: sp.x, y: sp.y, heading: -Math.PI / 2 },
       bag: [],
-      vault: { wood: 3, food: 3, iron: 1, rare: 0, relic: 0 },
+      vault: { wood: 3, food: 3, iron: 1, rare: 0 },
       banked: 0, // total value extracted this season
       explored: {},
       cells: {},
@@ -66,6 +66,10 @@ window.TH = window.TH || {};
     let s = U.load(SAVE_KEY, null);
     if (!s || s.v !== 1) s = freshState(null);
     G.S = s;
+    // saves from before archaeological finds were removed
+    s.bag = s.bag.filter((it) => it.q !== 'relic');
+    delete s.vault.relic;
+    for (const h in s.cells) if (s.cells[h].t === 'cache' || s.cells[h].t === 'dug') delete s.cells[h];
     // runtime (not saved)
     G.R = {
       t: 0, target: null, running: false, patrols: [], storm: null, rival: null, decoy: null,
@@ -88,10 +92,9 @@ window.TH = window.TH || {};
   function log(text, kind) { G.S.log.unshift({ t: G.now(), text, kind: kind || 'info' }); G.S.log.length = Math.min(G.S.log.length, 40); }
 
   // ---------------- items & heat ----------------
-  G.itemValue = (it) => G.CFG.value[it.q];
+  G.itemValue = (it) => W.RES_TYPES[it.r].value * (it.q === 'rare' ? G.CFG.rareMult : 1);
   G.itemHeat = (it) => G.CFG.heat[it.q];
   G.itemName = function (it) {
-    if (it.q === 'relic') return W.RELIC_HE;
     const r = W.RES_TYPES[it.r];
     return it.q === 'rare' ? r.rareHe : r.he;
   };
@@ -286,7 +289,7 @@ window.TH = window.TH || {};
     const P = G.S.player;
     let best = null, bd = Infinity;
     const list = W.markets.slice();
-    for (const h in G.S.outposts) if (G.S.outposts[h].tier === 3) { const c = W.cells.get(h); list.push({ h, x: c.x, y: c.y, name: 'המחסן שלך', safe: true }); }
+    for (const h in G.S.outposts) if (G.S.outposts[h].tier === 3) { const c = W.cells.get(h); list.push({ h, x: c.x, y: c.y, name: 'הבסיס שלך', safe: true }); }
     for (const m of list) { const d = U.dist2(P.x, P.y, m.x, m.y); if (d < bd) { bd = d; best = m; } }
     return best ? { m: best, d: bd } : null;
   };
@@ -326,8 +329,7 @@ window.TH = window.TH || {};
     if (!rec) return false;
     if (S.bag.length >= G.CFG.bagCap) { emit('toast', { text: 'התרמיל מלא. זרוק משהו כדי לפנות מקום.' }); return false; }
     rec.rare = 0;
-    const it = rec.t === 'cache' ? { r: 'relic', q: 'relic' } : { r: rec.t, q: 'rare' };
-    if (rec.t === 'cache') rec.t = 'dug';
+    const it = { r: rec.t, q: 'rare' };
     S.bag.push(it);
     emit('collectRare', { it, x: S.player.x, y: S.player.y });
     G.save();
@@ -385,15 +387,14 @@ window.TH = window.TH || {};
     for (const it of S.bag) {
       val += G.itemValue(it);
       if (it.q === 'common') S.vault[it.r] = (S.vault[it.r] || 0) + 1;
-      else if (it.q === 'rare') { S.vault[it.r] = (S.vault[it.r] || 0) + 3; S.vault.rare = (S.vault.rare || 0) + 1; }
-      else S.vault.relic = (S.vault.relic || 0) + 1;
+      else { S.vault[it.r] = (S.vault[it.r] || 0) + 3; S.vault.rare = (S.vault.rare || 0) + 1; }
     }
     S.bag = [];
     S.banked += val;
     S.stats.extracted++;
     S.stats.bestRun = Math.max(S.stats.bestRun, val);
     G.R.heatSpike = 0;
-    log('הוברחו ' + n + ' פריטים דרך ' + X.m.name + ' (+' + val + ' מוניטין).', 'good');
+    log('הוברחו ' + n + ' פריטים דרך ' + X.m.name + ' (+' + val + ' נקודות).', 'good');
     emit('extractDone', { m: X.m, val, n });
     ordersOnExtract(items, X.m, val);
     S.runSpotted = false;
@@ -409,8 +410,8 @@ window.TH = window.TH || {};
     pool.push({ k: 'haul', res: t1, n: n1, text: 'הבא ' + n1 + ' ' + W.RES_TYPES[t1].he + ' בהפקדה אחת', rep: 5 + n1, gift: { [t1]: 3 } });
     const mi = Math.floor(r() * W.markets.length), m = W.markets[mi];
     pool.push({ k: 'via', m: m.h, text: 'הפקד משהו דרך ' + m.code + ' · ' + m.name, rep: 8, gift: { iron: 2 } });
-    pool.push({ k: 'quiet', text: 'הפקדה שלמה בלי שאף סיור יבחין בך בדרך', rep: 10, gift: { food: 3 } });
-    pool.push({ k: 'rare', text: 'הברח פריט נדיר או ממצא', rep: 12, gift: { wood: 3, iron: 2 } });
+    pool.push({ k: 'quiet', text: 'הפקדה שלמה בלי שאף שומר יבחין בך בדרך', rep: 10, gift: { food: 3 } });
+    pool.push({ k: 'rare', text: 'הברח פריט נדיר', rep: 12, gift: { wood: 3, iron: 2 } });
     const nm = 14 + Math.floor(r() * 12);
     pool.push({ k: 'map', n: nm, text: 'מפה ' + nm + ' משושים חדשים היום', rep: 6, gift: { wood: 2 } });
     const big = 6 + Math.floor(r() * 4);
@@ -429,7 +430,7 @@ window.TH = window.TH || {};
     o.done = true;
     G.S.banked += o.rep;
     for (const k in o.gift) G.S.vault[k] = (G.S.vault[k] || 0) + o.gift[k];
-    log('הזמנה הושלמה: ' + o.text + ' (+' + o.rep + ' מוניטין).', 'good');
+    log('משימה הושלמה: ' + o.text + ' (+' + o.rep + ' נקודות).', 'good');
     emit('orderDone', { o });
   }
   function ordersOnExtract(items, m, val) {
@@ -476,8 +477,8 @@ window.TH = window.TH || {};
   G.refuel = function (h) {
     const o = G.S.outposts[h];
     if (!o) return false;
-    if (o.fuel > 48) { emit('toast', { text: 'הנר דולק — אפשר למלא עד 72 שעות.' }); }
-    if ((G.S.vault.food || 0) < 1) { emit('toast', { text: 'אין מזון בכספת. מאחזים ניזונים ממזון.' }); return false; }
+    if (o.fuel > 48) { emit('toast', { text: 'יש אנרגיה. אפשר למלא עד 72 שעות.' }); }
+    if ((G.S.vault.food || 0) < 1) { emit('toast', { text: 'אין כסף בכספת. אנרגיה למאחז עולה כסף.' }); return false; }
     G.S.vault.food -= 1;
     o.fuel = Math.min(72, o.fuel + 24);
     o.dark = 0;
@@ -538,7 +539,7 @@ window.TH = window.TH || {};
       G.S.vault.wood = (G.S.vault.wood || 0) + 2 * post.tier;
       G.S.stats.raids = (G.S.stats.raids || 0) + 1;
       const name = G.RIVAL_NAMES[post.who].name;
-      log('המאחז של ' + name + ' ' + G.placeName(W.cells.get(X.h).x, W.cells.get(X.h).y) + ' פורק בחבלה (+' + rep + ').', 'good');
+      log('המאחז של ' + name + ' ' + G.placeName(W.cells.get(X.h).x, W.cells.get(X.h).y) + ' נכבש (+' + rep + ').', 'good');
       emit('raidDone', { name, rep, wood: 2 * post.tier });
       G.save();
     }
@@ -678,7 +679,7 @@ window.TH = window.TH || {};
     R.immune = 20; // grace period
     if (R.extract) G.cancelExtract('נתפסת בזמן ההפקדה');
     if (R.raid) { R.raid = null; emit('raidFail', { reason: 'נתפסת באמצע' }); }
-    // confiscate: all rare/relic + half of commons
+    // confiscate: all rare + half of commons
     const lost = [];
     const keep = [];
     let commons = S.bag.filter((i) => i.q === 'common').length;
@@ -692,7 +693,7 @@ window.TH = window.TH || {};
     S.stats.caught++;
     S.runSpotted = false;
     R.heatSpike = 0;
-    log('נתפסת על ידי סיור. הוחרמו ' + lost.length + ' פריטים.', 'bad');
+    log('נתפסת על ידי שומר. הוחרמו ' + lost.length + ' פריטים.', 'bad');
     emit('caught', { lost });
     G.save();
   }
@@ -756,7 +757,7 @@ window.TH = window.TH || {};
     const take = rares.length ? rares.slice(0, 2) : S.bag.slice(0, 3);
     for (const it of take) { const i = S.bag.indexOf(it); if (i >= 0) stolen.push(S.bag.splice(i, 1)[0]); }
     S.stats.robbed++;
-    if (stolen.length) log(rv.name + ' הציב מארב וגנב ' + stolen.length + ' פריטים.', 'bad');
+    if (stolen.length) log('גנב לקח ' + stolen.length + ' פריטים מהתרמיל.', 'bad');
     emit('ambush', { name: rv.name, stolen });
     G.R.rival = null;
     G.save();

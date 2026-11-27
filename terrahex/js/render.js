@@ -13,7 +13,8 @@ window.TH = window.TH || {};
       building: '#C7B183', buildingShadow: 'rgba(60,45,25,0.28)', hatch: 'rgba(80,62,38,0.35)',
       field: '#DCCB8C', fieldLine: 'rgba(150,128,60,0.45)', orchard: '#B7BB82', forest: '#9AA56A', green: '#C1C48E',
       water: '#9DBDB7', waterLine: '#4F7D7C', residential: '#E0CFA8', industrial: '#CDB99B', cemetery: '#BFB892',
-      wood: '#5E6B33', food: '#C9962E', iron: '#A3462A', market: '#2F6F73', relic: '#7A4E8A',
+      wood: '#5E6B33', food: '#C9962E', iron: '#A3462A', market: '#2F6F73',
+      gold: '#D2A12E', silver: '#9BA3A6', diamond: '#5FA7C9',
       red: '#9B2318', player: '#2B4C8C', fog: 'rgba(231,218,184,0.93)', lantern: '255,196,92',
       rivalA: '#3E7D4F', rivalB: '#6B3F74', rivalC: '#2E2E2E', rivalD: '#B4633A', rivalE: '#456B8F', vignette: 'rgba(92,64,28,0.38)',
     },
@@ -23,7 +24,8 @@ window.TH = window.TH || {};
       building: '#2F383B', buildingShadow: 'rgba(0,0,0,0.45)', hatch: 'rgba(217,201,160,0.16)',
       field: '#2F352B', fieldLine: 'rgba(201,150,46,0.22)', orchard: '#2E3A2C', forest: '#26332A', green: '#2C3A30',
       water: '#1F3A40', waterLine: '#6FA3A2', residential: '#252D30', industrial: '#30302C', cemetery: '#2A2E29',
-      wood: '#9DAE5E', food: '#E0B04A', iron: '#D2694A', market: '#5FB0B3', relic: '#B98ACB',
+      wood: '#9DAE5E', food: '#E0B04A', iron: '#D2694A', market: '#5FB0B3',
+      gold: '#E6B848', silver: '#C3CBCE', diamond: '#86C6E3',
       red: '#E0523E', player: '#7FA5E8', fog: 'rgba(22,28,31,0.95)', lantern: '255,190,90',
       rivalA: '#6FB585', rivalB: '#B588C0', rivalC: '#BFBFBF', rivalD: '#E39A6A', rivalE: '#86AEDB', vignette: 'rgba(0,0,0,0.55)',
     },
@@ -125,24 +127,33 @@ window.TH = window.TH || {};
 
   // ---------- icons (drawn in local units, r = token radius) ----------
   const ICON = {
-    wood(x, r, col) { // pine + round tree
-      x.fillStyle = col; x.strokeStyle = P.ink; x.lineWidth = r * 0.09;
-      x.beginPath(); x.moveTo(-r * 0.15, r * 0.55); x.lineTo(-r * 0.15, r * 0.2); x.lineTo(-r * 0.55, r * 0.2); x.lineTo(-r * 0.15, -r * 0.25); x.lineTo(-r * 0.4, -r * 0.25); x.lineTo(-r * 0.05, -r * 0.6); x.lineTo(r * 0.3, -r * 0.25); x.lineTo(r * 0.05, -r * 0.25); x.lineTo(r * 0.45, r * 0.2); x.lineTo(r * 0.05, r * 0.2); x.lineTo(r * 0.05, r * 0.55); x.closePath(); x.fill(); x.stroke();
+    wood(x, r, col) { // gold ingot (internal key "wood")
+      x.fillStyle = col; x.strokeStyle = P.ink; x.lineWidth = r * 0.08; x.lineJoin = 'round';
+      x.beginPath(); x.moveTo(-r * 0.55, r * 0.3); x.lineTo(-r * 0.35, -r * 0.2); x.lineTo(r * 0.35, -r * 0.2); x.lineTo(r * 0.55, r * 0.3); x.closePath(); x.fill(); x.stroke();
+      x.beginPath(); x.moveTo(-r * 0.35, -r * 0.2); x.lineTo(-r * 0.22, r * 0.3); x.moveTo(r * 0.35, -r * 0.2); x.lineTo(r * 0.22, r * 0.3); x.stroke();
+      x.strokeStyle = 'rgba(255,255,255,0.6)'; x.lineWidth = r * 0.07;
+      x.beginPath(); x.moveTo(-r * 0.2, -r * 0.08); x.lineTo(r * 0.1, -r * 0.08); x.stroke();
     },
-    food(x, r, col) { // wheat sheaf
-      x.strokeStyle = P.ink; x.lineWidth = r * 0.08; x.fillStyle = col;
-      for (let i = -1; i <= 1; i++) {
-        x.save(); x.rotate(i * 0.32);
-        x.beginPath(); x.moveTo(0, r * 0.6); x.lineTo(0, -r * 0.2); x.stroke();
-        for (let k = 0; k < 3; k++) { x.beginPath(); x.ellipse(0, -r * 0.25 - k * r * 0.17, r * 0.1, r * 0.13, 0, 0, 7); x.fill(); x.stroke(); }
-        x.restore();
+    food(x, r, col) { // stack of silver coins (internal key "food")
+      x.strokeStyle = P.ink; x.lineWidth = r * 0.07;
+      for (let i = 0; i < 3; i++) {
+        const y = r * 0.35 - i * r * 0.22;
+        x.fillStyle = col;
+        x.beginPath(); x.rect(-r * 0.42, y, r * 0.84, r * 0.1); x.fill();
+        x.beginPath(); x.moveTo(-r * 0.42, y); x.lineTo(-r * 0.42, y + r * 0.1); x.moveTo(r * 0.42, y); x.lineTo(r * 0.42, y + r * 0.1); x.stroke();
+        x.beginPath(); x.ellipse(0, y + r * 0.1, r * 0.42, r * 0.15, 0, 0, Math.PI); x.stroke();
+        x.beginPath(); x.ellipse(0, y, r * 0.42, r * 0.15, 0, 0, Math.PI * 2); x.fill(); x.stroke();
       }
-      x.beginPath(); x.moveTo(-r * 0.3, r * 0.2); x.lineTo(r * 0.3, r * 0.2); x.stroke();
+      x.strokeStyle = 'rgba(255,255,255,0.65)'; x.beginPath(); x.ellipse(0, r * 0.35 - 2 * r * 0.22, r * 0.22, r * 0.07, 0, 0, Math.PI * 2); x.stroke();
     },
-    iron(x, r, col) { // stacked ingots
-      x.fillStyle = col; x.strokeStyle = P.ink; x.lineWidth = r * 0.08;
-      const ing = (dx, dy) => { x.beginPath(); x.moveTo(dx - r * 0.38, dy + r * 0.16); x.lineTo(dx - r * 0.26, dy - r * 0.14); x.lineTo(dx + r * 0.26, dy - r * 0.14); x.lineTo(dx + r * 0.38, dy + r * 0.16); x.closePath(); x.fill(); x.stroke(); };
-      ing(-r * 0.22, r * 0.32); ing(r * 0.22, r * 0.32); ing(0, -r * 0.02);
+    iron(x, r, col) { // cut diamond (internal key "iron")
+      x.fillStyle = col; x.strokeStyle = P.ink; x.lineWidth = r * 0.08; x.lineJoin = 'round';
+      x.beginPath(); x.moveTo(-r * 0.3, -r * 0.4); x.lineTo(r * 0.3, -r * 0.4); x.lineTo(r * 0.55, -r * 0.12); x.lineTo(0, r * 0.55); x.lineTo(-r * 0.55, -r * 0.12); x.closePath(); x.fill(); x.stroke();
+      x.lineWidth = r * 0.05;
+      x.beginPath(); x.moveTo(-r * 0.55, -r * 0.12); x.lineTo(r * 0.55, -r * 0.12);
+      x.moveTo(-r * 0.3, -r * 0.4); x.lineTo(-r * 0.15, -r * 0.12); x.lineTo(0, r * 0.55); x.lineTo(r * 0.15, -r * 0.12); x.lineTo(r * 0.3, -r * 0.4);
+      x.moveTo(-r * 0.15, -r * 0.12); x.lineTo(0, -r * 0.4); x.lineTo(r * 0.15, -r * 0.12); x.stroke();
+      x.fillStyle = 'rgba(255,255,255,0.55)'; x.beginPath(); x.moveTo(-r * 0.27, -r * 0.35); x.lineTo(-r * 0.12, -r * 0.35); x.lineTo(-r * 0.2, -r * 0.17); x.closePath(); x.fill();
     },
     market(x, r, col) { // sealed crate
       x.fillStyle = col; x.strokeStyle = P.ink; x.lineWidth = r * 0.08;
@@ -150,15 +161,10 @@ window.TH = window.TH || {};
       x.beginPath(); x.moveTo(-r * 0.48, -r * 0.4); x.lineTo(r * 0.48, r * 0.4); x.moveTo(r * 0.48, -r * 0.4); x.lineTo(-r * 0.48, r * 0.4); x.stroke();
       x.fillStyle = P.red; x.beginPath(); x.arc(0, 0, r * 0.2, 0, 7); x.fill(); x.stroke();
     },
-    relic(x, r, col) { // amphora
-      x.fillStyle = col; x.strokeStyle = P.ink; x.lineWidth = r * 0.08;
-      x.beginPath(); x.moveTo(-r * 0.14, -r * 0.55); x.lineTo(r * 0.14, -r * 0.55); x.lineTo(r * 0.12, -r * 0.35);
-      x.quadraticCurveTo(r * 0.5, -r * 0.2, r * 0.3, r * 0.3); x.lineTo(0, r * 0.6); x.lineTo(-r * 0.3, r * 0.3); x.quadraticCurveTo(-r * 0.5, -r * 0.2, -r * 0.12, -r * 0.35); x.closePath(); x.fill(); x.stroke();
-      x.beginPath(); x.arc(-r * 0.3, -r * 0.3, r * 0.12, 0.5, 3.6); x.arc(r * 0.3, -r * 0.3, r * 0.12, -0.5, 2.6, true); x.stroke();
-    },
-    dug(x, r) { x.strokeStyle = P.inkSoft; x.lineWidth = r * 0.1; x.beginPath(); x.moveTo(-r * 0.3, -r * 0.3); x.lineTo(r * 0.3, r * 0.3); x.moveTo(r * 0.3, -r * 0.3); x.lineTo(-r * 0.3, r * 0.3); x.stroke(); },
   };
   Rn.ICON = ICON;
+  // resource colour by internal key: food=silver, wood=gold, iron=diamond
+  Rn.resCol = (k, pal) => { const p = pal || P; return p[(W.RES_TYPES[k] || {}).color] || p[k]; };
 
   // wooden game pieces
   function piece(x, tier, col, s) {
@@ -350,7 +356,7 @@ window.TH = window.TH || {};
       const own = S.outposts[c.h], rival = S.rivalPosts[c.h], priv = S.privateCells[c.h];
       const isRes = rec && (rec.t === 'wood' || rec.t === 'food' || rec.t === 'iron');
       if (isRes) {
-        const col = P[rec.t];
+        const col = Rn.resCol(rec.t);
         ctx.globalAlpha = rec.stock > 0 ? 0.24 : 0.1;
         ctx.fillStyle = col; ctx.fill(W.hexPath(c.h, 0.07));
         ctx.globalAlpha = 1;
@@ -386,7 +392,7 @@ window.TH = window.TH || {};
           }
         }
       } else if (rec && rec.t && rec.t !== 'market') {
-        const kind = rec.t === 'cache' ? 'relic' : rec.t;
+        const kind = rec.t;
         const dim = isRes && rec.stock <= 0;
         ctx.globalAlpha = dim ? 0.45 : 1;
         // cardboard token
@@ -398,8 +404,7 @@ window.TH = window.TH || {};
           const a = t * 1.6;
           ctx.fillStyle = '#FFF4C2'; ctx.beginPath(); ctx.arc(Math.cos(a) * tr * 1.12, Math.sin(a) * tr * 1.12, tr * 0.14, 0, 7); ctx.fill();
         }
-        if (kind === 'relic' && rec.rare <= 0) ICON.dug(ctx, tr);
-        else if (ICON[kind]) ICON[kind](ctx, tr * 0.95, P[kind] || P.relic);
+        if (ICON[kind]) ICON[kind](ctx, tr * 0.95, Rn.resCol(kind));
         if (isRes && rec.max) { // stock pips
           for (let i = 0; i < rec.max; i++) {
             const a = Math.PI * 0.5 + (i - (rec.max - 1) / 2) * 0.32;
