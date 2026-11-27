@@ -142,7 +142,7 @@ body.night #wanted { mix-blend-mode: normal; }
 #base .lid { padding: calc(var(--sat) + 10px) max(16px, var(--sar)) 8px max(16px, var(--sal)); display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 3px solid var(--ink); background: var(--card); }
 #base .lid h1 { font-family: var(--f-display); font-weight: 400; margin: 0; font-size: 24px; }
 #tabs { display: flex; gap: 0; overflow-x: auto; border-bottom: 2px solid var(--ink); background: var(--card); padding: 0 max(10px, var(--sar)) 0 max(10px, var(--sal)); }
-#tabs button { border: 0; background: none; padding: 10px 12px 8px; font-family: var(--f-stamp); font-size: 21px; border-bottom: 4px solid transparent; white-space: nowrap; }
+#tabs button { flex: 1 0 auto; border: 0; background: none; padding: 10px 6px 8px; font-family: var(--f-stamp); font-size: 20px; border-bottom: 4px solid transparent; white-space: nowrap; }
 #tabs button.on { border-bottom-color: var(--red); }
 #pane { flex: 1; overflow: auto; padding: 16px max(16px, var(--sar)) calc(var(--sab) + 24px) max(16px, var(--sal)); }
 #pane h3 { font-family: var(--f-display); font-weight: 400; font-size: 20px; margin: 18px 0 6px; }
@@ -151,6 +151,9 @@ body.night #wanted { mix-blend-mode: normal; }
 .crate { border: 2px solid var(--ink); background: var(--card); border-radius: 6px; padding: 10px; display: flex; gap: 10px; align-items: center; }
 .crate canvas { width: 46px; height: 46px; flex: none; }
 .crate b { font-family: var(--f-display); font-weight: 400; font-size: 28px; display: block; line-height: 1; font-variant-numeric: tabular-nums; }
+.cost { flex: none; max-width: 42%; text-align: left; font-size: 14px; }
+.ostamp { flex: none; font-family: var(--f-stamp); font-size: 20px; border: 2.5px solid var(--ink-soft); color: var(--ink-soft); padding: 0 8px; transform: rotate(-6deg); }
+.ostamp.done { border-color: var(--teal); color: var(--teal); border-style: double; border-width: 4px; }
 .candle { width: 100%; height: 8px; border: 1.5px solid var(--ink); border-radius: 4px; overflow: hidden; background: var(--paper2); margin-top: 4px; }
 .candle i { display: block; height: 100%; background: var(--olive); }
 .candle i.low { background: var(--mustard); } .candle i.out { background: var(--red); }
@@ -230,7 +233,7 @@ table.board tr.me td { font-weight: 700; background: rgba(201,150,46,.18); }
 
   <section id="base" aria-label="הקופסה">
     <div class="lid"><h1>הקופסה</h1><button class="closeX" id="baseClose" aria-label="סגור">✕</button></div>
-    <nav id="tabs"><button data-tab="vault" class="on">כספת</button><button data-tab="posts">מאחזים</button><button data-tab="news">העיתון</button><button data-tab="privacy">פרטיות</button><button data-tab="settings">הגדרות</button></nav>
+    <nav id="tabs"><button data-tab="vault" class="on">כספת</button><button data-tab="orders">הזמנות</button><button data-tab="posts">מאחזים</button><button data-tab="news">העיתון</button><button data-tab="privacy">פרטיות</button><button data-tab="settings">הגדרות</button></nav>
     <div id="pane"></div>
   </section>
 

@@ -126,6 +126,7 @@ window.TH = window.TH || {};
         case 'refuel': A.play('coin'); toast('הנר מולא ל־24 שעות נוספות.', 'good'); break;
         case 'collapse': toast('מאחז קרס בגלל הזנחה.', 'bad', 4500); break;
         case 'seasonEnd': showSeasonEnd(); break;
+        case 'orderDone': setTimeout(() => { A.play('success'); stamp('הזמנה בוצעה', '+' + d.o.rep + ' מוניטין · ' + G.costText(d.o.gift), 'good', 2200); }, 2600); break;
         case 'toast': toast(d.text); break;
       }
     }
@@ -364,6 +365,8 @@ window.TH = window.TH || {};
       } else { b.disabled = true; b.setAttribute('aria-label', 'משבצת ריקה'); }
       slots.appendChild(b);
     }
+    const open = G.orders().filter((o) => !o.done);
+    if (open.length) root.insertAdjacentHTML('beforeend', '<div class="row"><div class="t"><b>הזמנות פתוחות</b><span class="muted">' + open.map((o) => esc(o.text) + (o.k === 'map' ? ' (' + Math.min(o.prog || 0, o.n) + '/' + o.n + ')' : '')).join(' · ') + '</span></div></div>');
     const gm = root.querySelector('#goMarket');
     if (gm) gm.onclick = () => { if (G.S.settings.mode === 'sim') G.setTarget(nm.m.x, nm.m.y); closeSheets(); Rn.freeUntil = 0; };
     wireClose(root);
@@ -451,7 +454,7 @@ window.TH = window.TH || {};
   function renderBase() {
     const pane = $('pane');
     pane.innerHTML = '';
-    ({ vault: paneVault, posts: panePosts, news: paneNews, privacy: panePrivacy, settings: paneSettings })[UI.tab](pane);
+    ({ vault: paneVault, orders: paneOrders, posts: panePosts, news: paneNews, privacy: panePrivacy, settings: paneSettings })[UI.tab](pane);
   }
 
   function paneVault(pane) {
@@ -467,7 +470,7 @@ window.TH = window.TH || {};
         <div class="stat"><b>${S.stats.bestRun}</b><span>ההברחה הגדולה</span></div>
       </div>
       <h3>מחירון בנייה</h3>
-      ${[1, 2, 3].map((t) => `<div class="row"><div class="t"><b>${G.OUTPOSTS[t].name}</b><span class="muted">${G.OUTPOSTS[t].desc}</span></div><span>${G.costText(G.OUTPOSTS[t].cost)}</span></div>`).join('')}`;
+      ${[1, 2, 3].map((t) => `<div class="row"><div class="t"><b>${G.OUTPOSTS[t].name}</b><span class="muted">${G.OUTPOSTS[t].desc}</span></div><span class="cost">${G.costText(G.OUTPOSTS[t].cost)}</span></div>`).join('')}`;
     const crates = pane.querySelector('#crates');
     const add = (kind, n, label, rare) => {
       const d = document.createElement('div'); d.className = 'crate';
@@ -477,6 +480,19 @@ window.TH = window.TH || {};
     };
     add('wood', v.wood || 0, 'עץ'); add('food', v.food || 0, 'מזון'); add('iron', v.iron || 0, 'ברזל');
     add('iron', v.rare || 0, 'אוצרות נדירים', true); add('relic', v.relic || 0, 'ממצאים ארכיאולוגיים', true);
+  }
+
+  function paneOrders(pane) {
+    const list = G.orders();
+    const left = 86400000 - ((G.now() - G.S.seasonStart) % 86400000);
+    pane.innerHTML = `<h3>הזמנות מהשוק השחור</h3><p class="muted">שלוש הזמנות ביום. מתחלפות בעוד ${Math.floor(left / 3600000)} שעות. כל הזמנה מוסיפה מוניטין ומשאבים לכספת.</p><div id="olist"></div>`;
+    const box = pane.querySelector('#olist');
+    for (const o of list) {
+      const r = document.createElement('div'); r.className = 'row';
+      const prog = o.k === 'map' && !o.done ? ` · ${Math.min(o.prog || 0, o.n)}/${o.n}` : '';
+      r.innerHTML = `<div class="t"><b style="${o.done ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(o.text)}</b><span class="muted">פרס: ${o.rep} מוניטין · ${G.costText(o.gift)}${prog}</span></div><span class="ostamp ${o.done ? 'done' : ''}">${o.done ? 'בוצע' : 'פתוח'}</span>`;
+      box.appendChild(r);
+    }
   }
 
   function panePosts(pane) {
@@ -510,7 +526,7 @@ window.TH = window.TH || {};
     const S = G.S, board = G.board(), rank = G.rank(), leader = board[0];
     const left = Math.max(0, G.seasonLeftMs());
     const dLeft = Math.floor(left / 86400000), hLeft = Math.floor((left % 86400000) / 3600000);
-    const headline = leader.me ? 'המבריח האלמוני מוביל את עמק החולה' : esc(leader.name) + ' בראש הטבלה. אתה במקום ה־' + rank;
+    const headline = leader.me ? 'המבריח האלמוני מוביל את עמק החולה' : esc(leader.name) + ' בראש הטבלה. אתה במקום ' + rank;
     const r = U.rng(U.hash('ads' + G.day()));
     const ads = [U.pick(ADS, r()), U.pick(ADS, r())].filter((a, i, arr) => arr.indexOf(a) === i);
     const news = S.log.slice(0, 6).map((l) => `<p>${esc(l.text)}</p>`).join('') || '<p>שקט בעמק. אף אחד עוד לא הבריח דבר. כנראה.</p>';

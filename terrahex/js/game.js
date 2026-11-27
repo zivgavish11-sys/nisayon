@@ -209,7 +209,7 @@ window.TH = window.TH || {};
       }
       fresh++;
     }
-    if (fresh && !silent) emit('reveal', { n: fresh });
+    if (fresh && !silent) { emit('reveal', { n: fresh }); ordersOnReveal(fresh); }
   }
 
   // ---------------- movement ----------------
@@ -379,6 +379,7 @@ window.TH = window.TH || {};
     const S = G.S, X = G.R.extract;
     G.R.extract = null;
     let val = 0, n = S.bag.length;
+    const items = S.bag.slice();
     for (const it of S.bag) {
       val += G.itemValue(it);
       if (it.q === 'common') S.vault[it.r] = (S.vault[it.r] || 0) + 1;
@@ -392,7 +393,55 @@ window.TH = window.TH || {};
     G.R.heatSpike = 0;
     log('הוברחו ' + n + ' פריטים דרך ' + X.m.name + ' (+' + val + ' מוניטין).', 'good');
     emit('extractDone', { m: X.m, val, n });
+    ordersOnExtract(items, X.m, val);
+    S.runSpotted = false;
     G.save();
+  }
+
+  // ---------------- black-market orders (daily goals) ----------------
+  function genOrders(day) {
+    const r = U.rng(U.hash(G.S.seasonSeed + ':orders:' + day));
+    const types = ['wood', 'food', 'iron'];
+    const pool = [];
+    const t1 = types[Math.floor(r() * 3)], n1 = 4 + Math.floor(r() * 4);
+    pool.push({ k: 'haul', res: t1, n: n1, text: 'הבא ' + n1 + ' ' + W.RES_TYPES[t1].he + ' בהפקדה אחת', rep: 5 + n1, gift: { [t1]: 3 } });
+    const mi = Math.floor(r() * W.markets.length), m = W.markets[mi];
+    pool.push({ k: 'via', m: m.h, text: 'הפקד משהו דרך ' + m.code + ' · ' + m.name, rep: 8, gift: { iron: 2 } });
+    pool.push({ k: 'quiet', text: 'הפקדה שלמה בלי שאף סיור יבחין בך בדרך', rep: 10, gift: { food: 3 } });
+    pool.push({ k: 'rare', text: 'הברח פריט נדיר או ממצא', rep: 12, gift: { wood: 3, iron: 2 } });
+    const nm = 14 + Math.floor(r() * 12);
+    pool.push({ k: 'map', n: nm, text: 'מפה ' + nm + ' משושים חדשים היום', rep: 6, gift: { wood: 2 } });
+    const big = 6 + Math.floor(r() * 4);
+    pool.push({ k: 'value', n: big * 2, text: 'הפקדה אחת בשווי ' + big * 2 + ' לפחות', rep: 9, gift: { food: 2, iron: 2 } });
+    const list = [];
+    while (list.length < 3 && pool.length) list.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+    list.forEach((o, i) => { o.id = day + '-' + i; o.done = false; o.prog = 0; });
+    return { day, list };
+  }
+  G.orders = function () {
+    const day = U.clamp(G.day(), 1, G.CFG.seasonDays);
+    if (!G.S.orders || G.S.orders.day !== day) G.S.orders = genOrders(day);
+    return G.S.orders.list;
+  };
+  function completeOrder(o) {
+    o.done = true;
+    G.S.banked += o.rep;
+    for (const k in o.gift) G.S.vault[k] = (G.S.vault[k] || 0) + o.gift[k];
+    log('הזמנה הושלמה: ' + o.text + ' (+' + o.rep + ' מוניטין).', 'good');
+    emit('orderDone', { o });
+  }
+  function ordersOnExtract(items, m, val) {
+    for (const o of G.orders()) {
+      if (o.done) continue;
+      if (o.k === 'haul' && items.filter((i) => i.r === o.res).length >= o.n) completeOrder(o);
+      else if (o.k === 'via' && m.h === o.m) completeOrder(o);
+      else if (o.k === 'quiet' && !G.S.runSpotted) completeOrder(o);
+      else if (o.k === 'rare' && items.some((i) => i.q !== 'common')) completeOrder(o);
+      else if (o.k === 'value' && val >= o.n) completeOrder(o);
+    }
+  }
+  function ordersOnReveal(n) {
+    for (const o of G.orders()) if (!o.done && o.k === 'map') { o.prog = (o.prog || 0) + n; if (o.prog >= o.n) completeOrder(o); }
   }
 
   // ---------------- outposts ----------------
@@ -572,7 +621,7 @@ window.TH = window.TH || {};
       if (seen) {
         const alertTime = Math.max(0.9, 2.2 - heat * 0.011) * (d < 12 ? 0.6 : 1);
         p.alert = Math.min(1, p.alert + dt / alertTime);
-        if (p.alert > 0.35 && p.state !== 'chase') { p.state = 'chase'; emit('spotted', { p }); }
+        if (p.alert > 0.35 && p.state !== 'chase') { p.state = 'chase'; G.S.runSpotted = true; emit('spotted', { p }); }
         if (p.state === 'chase') { p.goal = [P.x, P.y]; p.path = [[P.x, P.y]]; }
         if (p.alert >= 1) caught(p);
       } else {
@@ -600,6 +649,7 @@ window.TH = window.TH || {};
     }
     S.bag = keep;
     S.stats.caught++;
+    S.runSpotted = false;
     R.heatSpike = 0;
     log('נתפסת על ידי סיור. הוחרמו ' + lost.length + ' פריטים.', 'bad');
     emit('caught', { lost });
